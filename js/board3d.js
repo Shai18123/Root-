@@ -276,6 +276,32 @@ function rise(fi, p, n, delay) {
     anim(delay + k * .08, .45, q => { f.visible = true; f.scale.setScalar(1.05 * (q < .7 ? q / .7 * 1.2 : 1.2 - (q - .7) / .3 * .2)); }, () => drop(f));
   }
 }
+// A die in a faction's colour, thrown onto the front of a clearing. It tumbles, bounces and lands with `result` on top.
+const DIE = new THREE.BoxGeometry(.9, .9, .9), DIE_MAT = {};
+function dieMat(color, n) {
+  return DIE_MAT[color + n] ??= (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    g.fillStyle = color; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#fff'; g.lineWidth = 8; g.beginPath(); g.roundRect(8, 8, 112, 112, 18); g.stroke();
+    g.font = 'bold 78px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#0009';
+    g.strokeText(String(n), 64, 70); g.fillStyle = '#fff'; g.fillText(String(n), 64, 70);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: .45 });
+  })();
+}
+function rollDie(c, color, result, faces, delay, side) {
+  const rest = faces.filter(f => f !== result), mats = [0, 1, 2, 3, 4, 5].map(i => dieMat(color, i === 2 ? result : rest[i % rest.length]));
+  const m = new THREE.Mesh(DIE, mats); m.castShadow = true; m.visible = false; fxg.add(m);
+  const a = -world.rotation.y, front = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+  const land = centre(c).add(front.clone().multiplyScalar(1.4)).add(right.clone().multiplyScalar(side * .6));
+  const start = land.clone().add(right.clone().multiplyScalar(side * 1.6 || 1.2)).sub(front.clone().multiplyScalar(.6));
+  const spin = new THREE.Vector3(9 + Math.random() * 6, 4 + Math.random() * 4, 9 + Math.random() * 6).multiplyScalar(Math.random() < .5 ? 1 : -1);
+  anim(delay, 1.05, k => { m.visible = true;
+    const e = ease(k); m.position.lerpVectors(start, land, e);
+    const h = k < .55 ? 3 * (1 - (k / .55) ** 2) : k < .8 ? .55 * Math.sin(Math.PI * (k - .55) / .25) : .15 * Math.sin(Math.PI * (k - .8) / .2);
+    m.position.y = .61 + h;
+    const r = (1 - e) ** 2; m.rotation.set(spin.x * r, a + spin.y * r, spin.z * r); });
+  anim(delay + 2.2, .35, k => m.scale.setScalar(1 - k), () => drop(m));
+}
 function play(st) {
   let d = 0;
   for (const e of st.fx.list) {
@@ -296,16 +322,19 @@ function play(st) {
       floatText(e.c, `${TOKENS[e.k]}`, col, d); ringPulse(P, col, d); burst(P, col, 12, d); d += .5;
     } else if (e.t === 'battle') {
       const dc = FACTIONS[st.players[e.def].f].color;
-      ringPulse(P, '#ff5a3c', d); burst(P, '#ffd27a', 26, d + .15); burst(P, '#ff6a3c', 14, d + .2); shake(d + .15);
-      floatText(e.c, `🎲 ${e.ra} : ${e.rd}`, '#1d140b', d, 0, 1.9);
-      if (e.killed) floatText(e.c, `−${e.killed}`, dc, d + .45, .7);
-      if (e.lost) floatText(e.c, `−${e.lost}`, col, d + .45, -.7);
-      d += 1.2;
+      rollDie(e.c, col, e.ra, [1, 2, 3], d, -1); rollDie(e.c, dc, e.rd, [0, 1, 2, 3], d + .08, 1); // attacker left, defender right
+      const h = d + 1.05; // effects start when the dice land
+      ringPulse(P, '#ff5a3c', h); burst(P, '#ffd27a', 26, h); burst(P, '#ff6a3c', 14, h + .05); shake(h);
+      if (e.killed) floatText(e.c, `−${e.killed}`, dc, h + .2, .7);
+      if (e.lost) floatText(e.c, `−${e.lost}`, col, h + .2, -.7);
+      if (!e.killed && !e.lost) floatText(e.c, 'no hits', '#1d140b', h + .2);
+      d += 2.3;
     } else if (e.t === 'dive') {
       const A = centre(e.from ?? e.c);
-      hop(fi, A, P, d, false, 3, .55); hop(fi, P, A, d + .55, false, 3, .55);
-      burst(P, '#bfe3ff', 20, d + .5); shake(d + .5, .08);
-      floatText(e.c, e.killed ? `🪶 −${e.killed}` : '🪶 miss', col, d + .5); d += 1.2;
+      rollDie(e.c, col, e.roll, [0, 1, 2, 3], d, 0);
+      hop(fi, A, P, d + 1.05, false, 3, .55); hop(fi, P, A, d + 1.6, false, 3, .55);
+      burst(P, '#bfe3ff', 20, d + 1.55); shake(d + 1.55, .08);
+      floatText(e.c, e.killed ? `🪶 −${e.killed}` : '🪶 miss', col, d + 1.55); d += 2.4;
     } else if (e.t === 'plunder') {
       burst(P, '#ff7a1a', 30, d, 2); burst(P, '#ffd34d', 18, d + .1, 2); shake(d, .08);
       floatText(e.c, '🔥 +2', col, d + .2); d += 1;

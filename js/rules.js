@@ -20,12 +20,12 @@ function ruler(st, c) {
   st.players.forEach((_,p) => { const n = pieces(st,c,p); if (n>top) { top=n; best=p; tie=false; } else if (n===top && n>0) tie=true; });
   return tie ? -1 : best;
 }
-// seatsIn: [{name, f}] where f indexes FACTIONS. A random player goes first.
-function newGame(seatsIn) {
+// seatsIn: [{name, f}] where f indexes FACTIONS. A random player goes first. win: points needed to win.
+function newGame(seatsIn, win = WIN) {
   const n = seatsIn.length, first = Math.floor(Math.random()*n);
   const st = { players: seatsIn.map(({name,f})=>({ name, f, vp:0, supply:SUPPLY-3, gone:false, relics:0, quests:[] })), freeMove:false,
     deck: shuffle(QUESTS.map((_,i) => i)), relics: [...RELICS], season:0, next:pickSeason(0), round:1, turnKills:0, tok:[], usedSpecial:false,
-    map: NODES.map(()=>({ w:Array(n).fill(0), b:Array(n).fill(false) })), turn:first, first,
+    map: NODES.map(()=>({ w:Array(n).fill(0), b:Array(n).fill(false) })), turn:first, first, win: Math.min(60, Math.max(10, win|0)),
     actions:ACTIONS-1, // the first player gets one action fewer in round 1
     log:[`The war for the woods begins. ${seatsIn[first].name} goes first.`], winner:-1, fx:{ id:0, list:[] } };
   seatsIn.forEach((_,i) => { st.map[HOMES[i]].w[i] = 3; st.map[HOMES[i]].b[i] = true; });
@@ -206,7 +206,7 @@ function endTurn(st) {
   if (season(st) === 'harvest' && camps(st,p)) { const h = Math.min(3, camps(st,p)); me.vp += h; st.log.push(`🍂 Harvest: ${me.name}'s camps earn ${h}.`); }
   if (st.round > 1) st.relics = st.relics.filter(c => { if (ruler(st,c) !== p) return true; me.relics++; me.vp += 2; st.log.push(`💎 ${me.name} claims the relic in clearing ${c+1} (+2).`); return false; });
   me.quests = me.quests.map(q => { if (!QUESTS[q].ok(st,p)) return q; me.vp += QUESTS[q].vp; st.log.push(`🎯 ${me.name} completes “${QUESTS[q].text}” (+${QUESTS[q].vp}).`); return drawQuest(st); });
-  if (vp0 >= HEADWIND && me.vp > vp0 + 5) { st.log.push(`🌬️ Headwind: ${me.name} is in the lead, so scores only 5 this turn.`); me.vp = vp0 + 5; }
+  if (vp0 >= Math.round((st.win || WIN) * HEADWIND / WIN) && me.vp > vp0 + 5) { st.log.push(`🌬️ Headwind: ${me.name} is in the lead, so scores only 5 this turn.`); me.vp = vp0 + 5; }
   if (me.vp > vp0) fx(st, { t:'score', p, n: me.vp - vp0 });
   nextTurn(st);
 }
@@ -233,7 +233,7 @@ function hatch(st, p) {
   st.tok = st.tok.filter(t => !(t.k === 'egg' && t.p === p));
 }
 function checkWin(st) {
-  const w = st.players.findIndex(p => p.vp >= WIN);
+  const w = st.players.findIndex(p => p.vp >= (st.win || WIN));
   if (w >= 0 && st.winner < 0) { st.winner = w; st.log.push(`🏆 ${st.players[w].name} wins the forest!`); }
 }
 // Self-check of the rules (see console). Factions: 0 badger, 1 heron, 2 hedgehog, 3 moth, 4 otter, 5 fox, 6 owl, 7 frog.

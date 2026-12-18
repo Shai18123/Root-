@@ -76,11 +76,11 @@ function render() {
   });
   $('map').innerHTML = svg;
   window.Board3D?.update(st, targets);
-  $('players').innerHTML = '<h3 style="margin:0 0 4px">Factions</h3>' + st.players.map((p,s) => { const f = FACTIONS[p.f];
+  $('players').innerHTML = `<h3 style="margin:0 0 4px">Factions <small style="font-size:13px;opacity:.7">· first to ${st.win || WIN} 🏆</small></h3>` + st.players.map((p,s) => { const f = FACTIONS[p.f];
     return `<div data-s="${s}" class="p ${s===st.turn && st.winner<0 ?'turn':''} ${p.gone?'gone':''}" style="--c:${f.color}; background:${f.color}1c">
       <div class="ava">${f.emoji}</div>
       <div><b>${esc(p.name)}</b>${s===mySeat?' <small>(you)</small>':''}${p.gone?' <small>— left</small>':''}<br><small>${f.name} · ${p.supply} in supply</small> <span class="more">${openCards.has(s) ? '▲ hide' : 'ⓘ powers'}</span>
-        <div class="bar"><i style="width:${Math.min(100, p.vp/WIN*100)}%"></i></div>
+        <div class="bar"><i style="width:${Math.min(100, p.vp/(st.win || WIN)*100)}%"></i></div>
         ${p.relics ? `<small>💎 × ${p.relics}</small>` : ''}
         ${openCards.has(s) ? `<div class="rules">${factionRules(f)}</div>` : ''}
         ${p.quests.map(q => `<div class="quest">🎯 ${QUESTS[q].text} <b>+${QUESTS[q].vp}</b></div>`).join('')}</div>

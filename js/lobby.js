@@ -1,13 +1,14 @@
 // Hosting, joining, rejoining and the faction picker.
 const TOKEN = localStorage.getItem('thicket-token') || (() => { const t = crypto.randomUUID(); localStorage.setItem('thicket-token', t); return t; })();
 let tokens = {}; // host only: token -> seat
-const saveHost = () => { try { localStorage.setItem('thicket-host', JSON.stringify({ code: roomCode, lobby, tokens, state })); } catch {} };
+let goal = WIN; // points to win, set by the host in the lobby
+const saveHost = () => { try { localStorage.setItem('thicket-host', JSON.stringify({ code: roomCode, lobby, tokens, state, goal })); } catch {} };
 const freeFaction = () => FACTIONS.findIndex((_, i) => !lobby.some(p => p.f === i));
 
 async function host(code, saved) {
   code = typeof code === 'string' ? code : Math.random().toString(36).slice(2,7).toUpperCase();
   isHost = true; mySeat = 0; roomCode = code; lastStart = () => host(code);
-  if (saved) ({ lobby, tokens, state } = saved);
+  if (saved) ({ lobby, tokens, state } = saved), goal = saved.goal || WIN;
   if (!lobby.length) lobby = [{ name: myName(), f: 0 }];
   if (!await openRoom(code, onHostMsg)) return;
   room.onUserJoin(({ userId }) => msg.send({ t:'host' }, { target:userId }), { replay:true });
@@ -48,7 +49,7 @@ function pickFaction(seat, f) {
   lobby[seat].f = f; showLobby();
 }
 function broadcast() {
-  if (room) msg.send(state ? { t:'state', state } : { t:'lobby', lobby });
+  if (room) msg.send(state ? { t:'state', state } : { t:'lobby', lobby, goal });
   if (state) { saveHost(); render(); }
 }
 async function join() {
@@ -67,7 +68,7 @@ function onGuestMsg(m, user) {
   }
   if (user !== hostUser) return; // ignore anyone else pretending to be the host
   if (m.t === 'seat') { clearTimeout(joinTimer); mySeat = m.seat; retries = 0; }
-  else if (m.t === 'lobby') { lobby = m.lobby; state = null; lastLog = 0; showLobby(); }
+  else if (m.t === 'lobby') { lobby = m.lobby; goal = m.goal || WIN; state = null; lastLog = 0; showLobby(); }
   else if (m.t === 'state') { state = m.state; render(); }
   else if (m.t === 'err') toast(m.msg, 'err');
 }
@@ -78,6 +79,7 @@ function showLobby() {
   $('lobbyInfo').innerHTML = `${isHost ? '' : '<p>✅ <b>Connected!</b> Waiting for the host to start…</p>'}
     <p>Room code: <code>${esc(roomCode)}</code></p><p class="hint">Invite link:<br><a href="${esc(link)}">${esc(link)}</a></p>
     <p><b>Players (${lobby.length}/4):</b> ${lobby.map(p => `${FACTIONS[p.f].emoji} ${esc(p.name)}`).join(' · ')}</p>
+    <p><b>🏆 Points to win:</b> ${isHost ? `<input id="goal" type="number" min="10" max="60" step="5" value="${goal}" style="width:76px"> <span class="hint">(10–60; 25 is a normal game)</span>` : `<b>${goal}</b>`}</p>
     <p><b>Pick your faction:</b></p>
     <div class="factions">${FACTIONS.map((f, i) => { const t = taken(i);
       return `<div class="fc ${t < 0 ? 'pick' : t === mySeat ? 'mine' : 'taken'}" data-f="${i}" style="--c:${f.color}"><div class="ava">${f.emoji}</div>
@@ -88,8 +90,9 @@ function showLobby() {
     isHost ? pickFaction(0, f) : msg.send({ t:'pick', f }, { target:hostUser });
   });
   if (isHost) {
-    $('startBtn').onclick = () => { state = newGame(lobby); broadcast(); };
-    if (room) msg.send({ t:'lobby', lobby });
+    $('goal').onchange = e => { goal = Math.min(60, Math.max(10, Math.round(+e.target.value / 5) * 5 || WIN)); showLobby(); };
+    $('startBtn').onclick = () => { state = newGame(lobby, goal); broadcast(); };
+    if (room) msg.send({ t:'lobby', lobby, goal });
   }
 }
 // After a game: everyone goes back to the faction picker, keeping their seats.
