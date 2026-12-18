@@ -27,6 +27,13 @@
   .p { display:grid; grid-template-columns:46px 1fr auto; gap:10px; align-items:center; padding:8px; border-radius:11px; margin:4px 0; transition:box-shadow .3s; }
   .p.turn { box-shadow:0 0 0 3px var(--c), 0 0 18px var(--c); }
   .p.gone { opacity:.45; }
+  .p { cursor:pointer; font-size:15px; }
+  .p .more { font-size:12px; opacity:.6; white-space:nowrap; }
+  #side .rules, #side .quest { font-size:13px; }
+  /* Turn controls only show on your turn, framed in your faction's colour */
+  #controls:not(.mine) #acts, #controls:not(.mine) #endBtn, #controls:not(.mine) #hint { display:none; }
+  #controls.mine { border-color:var(--me); box-shadow:0 0 0 3px var(--me), 0 0 22px color-mix(in srgb, var(--me) 60%, transparent), inset 0 0 0 4px #f8f0dc; animation:pop .35s ease-out; }
+  #hint { font-size:14px; }
   .ava { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-size:26px; background:var(--c); border:3px solid #fff; box-shadow:0 2px 6px #0006; }
   .vp { font-family:Cinzel, serif; font-size:22px; font-weight:800; text-align:right; }
   .bar { height:6px; border-radius:3px; background:#0002; margin-top:4px; overflow:hidden; }

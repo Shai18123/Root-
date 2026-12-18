@@ -36,6 +36,7 @@ $('rulesBtn').onclick = () => { $('help').innerHTML = `<div class="panel"><butto
   <h3>Factions</h3><div class="factions">${FACTIONS.map(f => `<div class="fc" style="--c:${f.color}"><div class="ava">${f.emoji}</div><div><b>${f.name}</b><br>${factionRules(f)}</div></div>`).join('')}</div></div>`;
   $('help').hidden = false; $('helpClose').onclick = () => $('help').hidden = true; };
 $('help').onclick = e => { if (e.target.id === 'help') $('help').hidden = true; };
+$('players').onclick = e => { const p = e.target.closest('.p'); if (!p) return; const s = +p.dataset.s; openCards.has(s) ? openCards.delete(s) : openCards.add(s); render(); };
 $('hostBtn').onclick = host;
 $('joinBtn').onclick = join;
 addEventListener('resize', () => state && render());

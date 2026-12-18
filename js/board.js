@@ -38,6 +38,7 @@ const SCENERY = (() => {
 })();
 const house = (x,y,col) => `<path d="M${x-11} ${y} L${x} ${y-11} L${x+11} ${y} L${x+8} ${y} L${x+8} ${y+10} L${x-8} ${y+10} L${x-8} ${y}Z" fill="${col}" stroke="#1d140b" stroke-width="2.5" stroke-linejoin="round"/><rect x="${x-3}" y="${y+3}" width="6" height="7" fill="#1d140b"/>`;
 let lastLog = 0, lastTurn = -1;
+const openCards = new Set(); // player cards showing their faction's powers
 // The colour of the first player named in a chronicle line, for its toast.
 const lineColor = (st, l) => { const p = st.players.map((p, i) => [l.indexOf(p.name), i]).filter(([k]) => k >= 0).sort((a, b) => a[0] - b[0])[0]; return p && FACTIONS[st.players[p[1]].f].color; };
 
@@ -76,12 +77,12 @@ function render() {
   $('map').innerHTML = svg;
   window.Board3D?.update(st, targets);
   $('players').innerHTML = '<h3 style="margin:0 0 4px">Factions</h3>' + st.players.map((p,s) => { const f = FACTIONS[p.f];
-    return `<div class="p ${s===st.turn && st.winner<0 ?'turn':''} ${p.gone?'gone':''}" style="--c:${f.color}; background:${f.color}1c">
+    return `<div data-s="${s}" class="p ${s===st.turn && st.winner<0 ?'turn':''} ${p.gone?'gone':''}" style="--c:${f.color}; background:${f.color}1c">
       <div class="ava">${f.emoji}</div>
-      <div><b>${esc(p.name)}</b>${s===mySeat?' <small>(you)</small>':''}${p.gone?' <small>— left</small>':''}<br><small>${f.name} · ${p.supply} in supply</small>
+      <div><b>${esc(p.name)}</b>${s===mySeat?' <small>(you)</small>':''}${p.gone?' <small>— left</small>':''}<br><small>${f.name} · ${p.supply} in supply</small> <span class="more">${openCards.has(s) ? '▲ hide' : 'ⓘ powers'}</span>
         <div class="bar"><i style="width:${Math.min(100, p.vp/WIN*100)}%"></i></div>
         ${p.relics ? `<small>💎 × ${p.relics}</small>` : ''}
-        <div class="rules">${factionRules(f)}</div>
+        ${openCards.has(s) ? `<div class="rules">${factionRules(f)}</div>` : ''}
         ${p.quests.map(q => `<div class="quest">🎯 ${QUESTS[q].text} <b>+${QUESTS[q].vp}</b></div>`).join('')}</div>
       <div class="vp">${p.vp}<small style="font-size:12px"> VP</small></div></div>`; }).join('');
   const S = SEASONS[st.season];
@@ -96,6 +97,7 @@ function render() {
   document.querySelectorAll('#acts button').forEach(b => { b.disabled = !myTurn; b.classList.toggle('on', b.dataset.m === mode);
     b.title = b.dataset.m === 'special' ? (F ? F.special.text : '') : ACTION_HELP[b.dataset.m]; });
   $('endBtn').disabled = !myTurn;
+  $('controls').classList.toggle('mine', myTurn); if (F) $('controls').style.setProperty('--me', F.color);
   $('hint').innerHTML = myTurn ? actionHint(st, F, targets) : '';
   $('log').innerHTML = st.log.slice(-40).reverse().map(l => `<div>${esc(l)}</div>`).join('');
   if (st.log.length > lastLog && lastLog) st.log.slice(Math.max(lastLog, st.log.length - 3)).forEach(l => toast(l, l.startsWith('🏆') ? 'ok' : 'info', lineColor(st, l)));
@@ -121,7 +123,7 @@ function legalTargets(st) {
 }
 // What the picked action does for this faction, and where it can be done.
 function actionHint(st, F, targets) {
-  if (!mode) return `Pick an action, then tap a glowing clearing. You have <b>${st.actions}</b> left this turn. Hover or long-press a button to see what it does.`;
+  if (!mode) return 'Pick an action, then tap a glowing clearing.';
   let text = mode === 'special' ? `<b>${F.special.icon} ${F.special.name}:</b> ${F.special.text}` : ACTION_HELP[mode].replace(/^(\w+):/, '<b>$1:</b>');
   const twist = { recruit: { recruit2:'Badgers add 2 at a time.', spawn:'Frogs can also recruit anywhere they rule.' },
     move: { fly:'Herons fly up to 2 clearings.', swift:'Your first move each turn is free.', recruit2: st.tok.some(t => t.k === 'tunnel' && t.p === mySeat) ? 'You can also hop between your tunnels.' : '' },
