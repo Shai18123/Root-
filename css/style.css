@@ -1,6 +1,6 @@
 /* Thicket — dark, painted board-game look. Theme colours live in :root. */
 :root {
-  --ink:#ece3cc; --muted:#b9ad90; --gold:#d6b25e; --gold2:#8c6a2c; --steel1:#2c2924; --steel2:#171512; --edge:#4d4434;
+  --ink:#ece3cc; --muted:#d2c6a8; --gold:#d6b25e; --gold2:#8c6a2c; --steel1:#2c2924; --steel2:#171512; --edge:#4d4434;
   --panel: linear-gradient(180deg, #2a2722, #1a1815); --bevel: inset 0 1px 0 #ffffff14, inset 0 -2px 0 #0008;
 }
 * { box-sizing:border-box; }
@@ -40,7 +40,7 @@ code { font-family:Cinzel, serif; color:var(--gold); background:#0e0d0b; padding
 .ava { width:44px; height:44px; flex:none; border-radius:50%; display:grid; place-items:center; font-size:24px;
   background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 70%, #fff), var(--c) 55%, color-mix(in srgb, var(--c) 60%, #000));
   border:2px solid #e8d7a8; box-shadow:0 3px 8px #000c; }
-.quest { display:block; font-size:12.5px; margin-top:3px; padding:2px 6px; border-radius:5px; color:var(--ink);
+.quest { display:block; font-size:12.5px; margin-top:4px; padding:4px 9px; border-radius:5px; color:var(--ink);
   background:color-mix(in srgb, var(--c) 22%, #15130f); border:1px solid color-mix(in srgb, var(--c) 50%, transparent); }
 
 /* ---- Lobby ---- */
@@ -71,7 +71,7 @@ svg { width:100%; height:auto; display:block; }
 #log div:first-child { color:var(--gold); }
 #vptrack { display:flex; flex-direction:column; gap:2px; padding:6px 5px; border-radius:10px;
   background:linear-gradient(90deg,#3a2c18,#5a4424 50%,#3a2c18); border:1px solid #1d150b; box-shadow:0 12px 30px #000c, inset 0 0 0 1px #ffffff14; }
-#vptrack .cell { position:relative; flex:1; min-height:0; display:flex; align-items:center; gap:2px; padding:0 4px; border-radius:4px;
+#vptrack .cell { position:relative; flex:1; min-height:0; display:flex; align-items:center; gap:2px; padding:0 6px; border-radius:4px;
   background:linear-gradient(#2a1f12,#1a130b); border:1px solid #0006; box-shadow:inset 0 1px 0 #ffffff12; }
 #vptrack .cell.five { border-color:var(--gold2); }
 #vptrack .cell span { font-family:Cinzel, serif; font-weight:800; font-size:12px; color:#e9cf88; width:20px; }
@@ -98,7 +98,7 @@ svg { width:100%; height:auto; display:block; }
 .pips i { width:12px; height:12px; border-radius:50%; background:var(--gold); box-shadow:0 0 6px var(--gold); }
 .pips i.used { background:#3a352c; box-shadow:none; }
 #turnbox { display:flex; flex-direction:column; gap:8px; justify-content:space-between; width:210px; }
-#season { padding:8px 10px; border-radius:9px; background:#0f0e0b99; border:1px solid var(--edge); font-size:14px; line-height:1.25; }
+#season { padding:10px 12px; border-radius:9px; background:#0f0e0b99; border:1px solid var(--edge); font-size:14px; line-height:1.25; }
 #season .round { display:inline-block; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#2a1d08; background:linear-gradient(#f0cf74,#a87c2c);
   padding:2px 8px; border-radius:4px; margin-bottom:4px; }
 #endBtn { padding:14px; font-size:19px; letter-spacing:2px; text-transform:uppercase; }
