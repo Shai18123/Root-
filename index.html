@@ -9,8 +9,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<svg id="bgmap" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-<header><h1>THICKET</h1><span>an asymmetric woodland war for 2–4 friends</span></header>
+<header><h1>🌲 THICKET</h1><span>an asymmetric woodland war for 2–4 friends</span></header>
 <div id="toast"></div>
 
 <div id="lobby" class="panel">
@@ -20,40 +19,31 @@
   <div class="row"><input id="code" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;width:150px"><button id="joinBtn" class="big">🐾 Join</button></div>
   <div id="lobbyInfo"></div>
   <h3>How to play</h3>
-  <p>Each turn you get <b>3 actions</b>: <b>Recruit</b> (add warriors on a tile with your camp), <b>Build</b> (add a camp on a tile you rule),
-  <b>Move</b> (send warriors to a neighbouring tile), <b>Battle</b> (attack the strongest enemy on a tile). You <b>rule</b> a tile when you have the most pieces there.
-  At the end of your turn you score <b>1 point per tile you rule</b>. First to <b>25</b> wins.</p>
+  <p>Each turn you get <b>3 actions</b>: <b>Recruit</b> (add warriors in a clearing with your camp), <b>Build</b> (add a camp in a clearing you rule),
+  <b>Move</b> (send warriors to an adjacent clearing), <b>Battle</b> (attack the strongest enemy in a clearing). You <b>rule</b> a clearing when you have the most pieces there.
+  At the end of your turn you score <b>1 point per clearing you rule</b>. First to <b>25</b> wins.</p>
   <p>🎯 <b>Quests:</b> everyone has 2 public goals. Complete one at the end of your turn for bonus points, then draw a new one.<br>
-  💎 <b>Relics:</b> rule a relic tile at the end of your turn to claim it (+2).<br>
+  💎 <b>Relics:</b> rule a relic clearing at the end of your turn to claim it (+2).<br>
   🍂 <b>Seasons:</b> each round a new season bends one rule: more actions, stronger attacks, extra recruits…</p>
   <div class="factions" id="factionCards"></div>
 </div>
 
 <main id="game" hidden>
-  <div id="stage">
-    <div id="board">
-      <svg id="map" viewBox="0 0 1000 700"></svg>
-      <div id="quests"></div>
-      <details id="logbox"><summary>📜 Chronicle</summary><div id="log"></div></details>
-    </div>
-    <div id="vptrack" aria-label="Victory point track"></div>
-  </div>
-  <div id="hud">
-    <div id="players"></div>
-    <div id="dock">
-    <div id="controls">
+  <div id="board" class="panel"><svg id="map" viewBox="0 0 1000 700"></svg></div>
+  <div id="side">
+    <div class="panel" id="players"></div>
+    <div class="panel" id="controls">
+      <div id="season" class="season"></div>
       <div id="status"></div>
-      <div id="acts">
-        <button data-m="recruit"><span class="ic">➕</span>Recruit</button><button data-m="build"><span class="ic">🏕️</span>Build</button>
-        <button data-m="move"><span class="ic">🐾</span>Move</button><button data-m="battle"><span class="ic">⚔️</span>Battle</button>
+      <div class="row" id="acts">
+        <button data-m="recruit">➕ Recruit</button><button data-m="build">🏕️ Build</button>
+        <button data-m="move">🐾 Move</button><button data-m="battle">⚔️ Battle</button>
       </div>
-      <div class="row"><label>Move&nbsp;<input id="amt" type="number" min="1" value="1" style="width:64px"></label><span class="hint" id="hint"></span></div>
+      <div class="row"><label>Move amount&nbsp; <input id="amt" type="number" min="1" value="1" style="width:74px"></label>
+        <button id="endBtn">End turn ⏭</button></div>
+      <div class="hint" id="hint"></div>
     </div>
-    <div id="turnbox">
-      <div id="season"></div>
-      <button id="endBtn">End turn</button>
-    </div>
-    </div>
+    <div class="panel"><h3 style="margin:0 0 6px">📜 Chronicle</h3><div id="log"></div></div>
   </div>
 </main>
 <div id="win" hidden></div>

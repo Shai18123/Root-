@@ -34,7 +34,7 @@ async function showErr(code) {
     if (!isHost) setTimeout(() => { $('code').value = roomCode; leaveRoom().then(join); }, 5000);
     return;
   }
-  $('lobbyInfo').innerHTML = `<div class="panel err">
+  $('lobbyInfo').innerHTML = `<div class="panel" style="margin:10px 0;border-color:#a33;background:#fbe9e4">
     <b>⚠️ Can't connect.</b> ${esc(ERRS[code])}
     <p style="margin:8px 0">Send this to whoever is helping you:<br><code style="font:600 15px ui-monospace,Consolas,monospace;letter-spacing:0;user-select:all">${esc(full)}</code></p>${HELP}
     <div class="row"><button class="big" id="retryBtn">Try again</button></div></div>`;
