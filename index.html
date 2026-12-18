@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thicket — online woodland war</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -227,73 +226,129 @@ function checkWin(st) {
   console.assert(apply(s,0,{t:'recruit',c:1})!==null, 'recruit needs camp');
 })();
 
-// ---------- Networking (PeerJS: browser-to-browser, no server of our own) ----------
-let peer, isHost=false, conns=[], mySeat=-1, lobby=[], state=null, mode=null, moveFrom=-1;
+// ---------- Networking (Trystero: players find each other through many public relays, then talk browser-to-browser) ----------
+let room, msg, isHost=false, seats={}, hostUser=null, mySeat=-1, lobby=[], state=null, mode=null, moveFrom=-1;
+let roomCode, lastStart, retries=0, joinTimer;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const myName = () => ($('name').value.trim() || 'Player').slice(0,16);
-const PREFIX = 'thicket-woods-';
-
-function host() {
-  const code = Math.random().toString(36).slice(2,7).toUpperCase();
-  peer = new Peer(PREFIX + code); isHost = true; mySeat = 0; lobby = [{ name: myName() }];
-  peer.on('open', () => showLobby(code));
-  peer.on('error', e => alert('Connection error: ' + e.type));
-  peer.on('connection', conn => {
-    conn.on('data', msg => onHostMsg(conn, msg));
-    conn.on('close', () => {
-      if (conn.seat === undefined) return;
-      if (!state) { lobby.splice(conn.seat,1); conns = conns.filter(c=>c!==conn); conns.forEach((c,i)=>{ c.seat=i+1; c.send({t:'seat',seat:i+1}); }); return showLobby(); }
-      state.players[conn.seat].gone = true; state.log.push(`${state.players[conn.seat].name} left the forest.`);
-      if (state.turn === conn.seat && state.winner < 0) endTurn(state);
-      broadcast();
-    });
-  });
+const APP_ID = 'shai18123/thicket';
+const HELP = `<ul style="margin:6px 0 0 18px;padding:0">
+  <li>Open the link in <b>Chrome or Safari</b>, not inside WhatsApp / Instagram / Discord.</li>
+  <li>Turn off <b>ad blockers, VPN</b> or browser “shields” for this page.</li>
+  <li>Switch network: <b>Wi-Fi ↔ mobile data</b>.</li>
+  <li>Make sure the host still has the game open and the code is right.</li></ul>`;
+const TRYSTERO = 'https://esm.run/trystero@0.27.0';
+// Error codes players can read out when reporting a problem:
+// E1 connection code didn't load · E2 no relay reachable · E3 nobody answered in the room
+// E4 found the player but direct link blocked · E5 lost the host
+const ERRS = { E1:'The game could not load its connection code.', E2:'Your browser could not reach any matchmaking relay.',
+  E3:'Nobody answered in this room.', E4:'Found the other player, but your networks blocked a direct link.', E5:'Lost connection to the host.' };
+function browserInfo() {
+  const ua = navigator.userAgent;
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
+  const br = /SamsungBrowser/.test(ua) ? 'Samsung' : /OPR|Opera/.test(ua) ? 'Opera' : /Edg/.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+    : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Other';
+  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Discord|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(ua);
+  return { os, br, inApp };
 }
-function onHostMsg(conn, msg) {
-  if (!msg || typeof msg !== 'object') return;
-  if (msg.t === 'join') {
-    if (state || lobby.length >= 4) return conn.send({ t:'err', msg:'Game full or already started.' });
-    conn.seat = lobby.length; lobby.push({ name: String(msg.name||'Player').slice(0,16) }); conns.push(conn);
-    conn.send({ t:'seat', seat: conn.seat }); showLobby();
-  } else if (msg.t === 'act' && state && conn.seat !== undefined) {
-    const err = apply(state, conn.seat, msg.a || {});
-    if (err) conn.send({ t:'err', msg: err }); else broadcast();
+async function diag() {
+  let open = 0, total = 0;
+  try { const { getRelaySockets } = await import(TRYSTERO); const ws = Object.values(getRelaySockets()); total = ws.length; open = ws.filter(w => w.readyState === 1).length; } catch {}
+  const b = browserInfo();
+  return `relays ${open}/${total} · ${b.os} ${b.br}${b.inApp ? ' · IN-APP' : ''}${navigator.onLine ? '' : ' · OFFLINE'}`;
+}
+async function showErr(code) {
+  const d = await diag(), full = `${code} · ${d}`;
+  console.warn('Thicket connection error', full);
+  if (state) return toast(`⚠️ ${ERRS[code]} (${full})`);
+  $('lobbyInfo').innerHTML = `<div class="panel" style="margin:10px 0;border-color:#a33;background:#fbe9e4">
+    <b>⚠️ Can't connect.</b> ${esc(ERRS[code])}
+    <p style="margin:8px 0">Send this to whoever is helping you:<br><code style="font:600 15px ui-monospace,Consolas,monospace;letter-spacing:0;user-select:all">${esc(full)}</code></p>${HELP}
+    <div class="row"><button class="big" id="retryBtn">Try again</button></div></div>`;
+  $('retryBtn').onclick = () => { retries = 0; leaveRoom().then(lastStart); };
+}
+async function leaveRoom() { clearTimeout(joinTimer); if (room) { const r = room; room = null; try { await r.leave(); } catch {} } }
+async function openRoom(code, onMsg) {
+  let joinRoom;
+  try { ({ joinRoom } = await import(TRYSTERO)); }
+  catch { showErr('E1'); return false; }
+  room = joinRoom({ appId: APP_ID, identity: 'none' }, code);
+  msg = room.makeAction('msg');
+  msg.onMessage((data, ctx) => data && typeof data === 'object' && onMsg(data, ctx.userId));
+  room.onError(async e => {
+    if (e.code === 'relay-failed') {
+      // Every relay failed: retry a few times on our own before asking the player to change something.
+      if (retries++ < 3) { $('lobbyInfo').innerHTML = `Connection trouble, retrying (${retries}/3)…`; await leaveRoom(); setTimeout(lastStart, 2000); }
+      else showErr('E2');
+    } else if (e.code === 'peer-connect-failed') showErr('E4');
+  });
+  return true;
+}
+
+async function host(code) {
+  code = typeof code === 'string' ? code : Math.random().toString(36).slice(2,7).toUpperCase();
+  isHost = true; mySeat = 0; roomCode = code; lastStart = () => host(code);
+  if (!lobby.length) lobby = [{ name: myName() }];
+  if (!await openRoom(code, onHostMsg)) return;
+  room.onUserLeave(({ userId }) => {
+    const seat = seats[userId]; if (seat === undefined) return;
+    delete seats[userId];
+    if (!state) { // still in the lobby: close the gap and renumber
+      lobby.splice(seat, 1);
+      for (const u in seats) if (seats[u] > seat) { seats[u]--; msg.send({ t:'seat', seat:seats[u] }, { target:u }); }
+      return showLobby();
+    }
+    state.players[seat].gone = true; state.log.push(`${state.players[seat].name} left the forest.`);
+    if (state.turn === seat && state.winner < 0) endTurn(state);
+    broadcast();
+  });
+  showLobby();
+}
+function onHostMsg(m, user) {
+  if (m.t === 'join') {
+    if (seats[user] !== undefined) return msg.send({ t:'seat', seat:seats[user] }, { target:user });
+    if (state || lobby.length >= 4) return msg.send({ t:'err', msg:'That game is full or already started.' }, { target:user });
+    seats[user] = lobby.length; lobby.push({ name: String(m.name || 'Player').slice(0,16) });
+    msg.send({ t:'seat', seat:seats[user] }, { target:user }); showLobby();
+  } else if (m.t === 'act' && state && seats[user] !== undefined) {
+    const err = apply(state, seats[user], m.a || {});
+    if (err) msg.send({ t:'err', msg:err }, { target:user }); else broadcast();
   }
 }
 function broadcast() {
-  conns.forEach(c => c.open && c.send(state ? { t:'state', state } : { t:'lobby', lobby }));
+  if (room) msg.send(state ? { t:'state', state } : { t:'lobby', lobby });
   if (state) render();
 }
-function join() {
+async function join() {
   const code = $('code').value.trim().toUpperCase(); if (!code) return alert('Enter the room code.');
-  peer = new Peer();
-  peer.on('error', e => alert(e.type === 'peer-unavailable' ? 'No game with that code.' : 'Connection error: ' + e.type));
-  peer.on('open', () => {
-    const conn = peer.connect(PREFIX + code, { reliable:true }); conns = [conn];
-    conn.on('open', () => { conn.send({ t:'join', name: myName() }); $('lobbyInfo').innerHTML = 'Connected! Waiting for the host to start…'; });
-    conn.on('data', msg => {
-      if (msg.t === 'seat') mySeat = msg.seat;
-      else if (msg.t === 'lobby') { lobby = msg.lobby; $('lobbyInfo').innerHTML = 'In lobby: ' + lobby.map(p=>esc(p.name)).join(', ') + '<br>Waiting for host…'; }
-      else if (msg.t === 'state') { state = msg.state; render(); }
-      else if (msg.t === 'err') alert(msg.msg);
-    });
-    conn.on('close', () => alert('Lost connection to the host.'));
-  });
+  lastStart = join; mySeat = -1; hostUser = null;
+  $('lobbyInfo').innerHTML = `Looking for room <b>${esc(code)}</b>…`;
+  if (!await openRoom(code, onGuestMsg)) return;
+  // Say hello to everyone who shows up; only the host answers.
+  room.onUserJoin(({ userId }) => { if (mySeat < 0) msg.send({ t:'join', name: myName() }, { target:userId }); }, { replay:true });
+  room.onUserLeave(({ userId }) => { if (userId === hostUser) showErr('E5'); });
+  joinTimer = setTimeout(() => mySeat < 0 && showErr('E3'), 25000);
 }
-let roomCode;
-function showLobby(code) {
-  if (code) roomCode = code;
+function onGuestMsg(m, user) {
+  if (m.t === 'seat') { clearTimeout(joinTimer); mySeat = m.seat; hostUser = user; retries = 0;
+    if (!state) $('lobbyInfo').innerHTML = 'Connected! Waiting for the host to start…'; return; }
+  if (user !== hostUser) return; // ignore anyone pretending to be the host
+  if (m.t === 'lobby') { lobby = m.lobby; $('lobbyInfo').innerHTML = '✅ Connected! In lobby: ' + lobby.map(p=>esc(p.name)).join(', ') + '<br>Waiting for the host to start…'; }
+  else if (m.t === 'state') { state = m.state; render(); }
+  else if (m.t === 'err') alert(m.msg);
+}
+function showLobby() {
   const link = location.origin + location.pathname + '?room=' + roomCode;
   $('lobbyInfo').innerHTML = `<p>Room code: <code>${roomCode}</code></p><p class="hint">Or send friends this link:<br><a href="${esc(link)}">${esc(link)}</a></p>
     <p>Players (${lobby.length}/4): </p>${lobby.map((p,i)=>`<div class="fc" style="--c:${FACTIONS[i].color};margin:6px 0"><div class="ava">${FACTIONS[i].emoji}</div><div><b>${esc(p.name)}</b><br><small>${FACTIONS[i].name}</small></div></div>`).join('')}
     <button id="startBtn" class="big" ${lobby.length<2?'disabled':''}>Start game</button> <span class="hint">needs 2+ players</span>`;
   $('startBtn').onclick = () => { state = newGame(lobby.map(p=>p.name)); broadcast(); };
-  conns.forEach(c => c.open && c.send({ t:'lobby', lobby }));
+  if (room) msg.send({ t:'lobby', lobby });
 }
 function act(a) {
   if (isHost) { const err = apply(state, 0, a); if (err) alert(err); else broadcast(); }
-  else conns[0].send({ t:'act', a });
+  else msg.send({ t:'act', a }, { target:hostUser });
 }
 
 // ---------- Rendering ----------
@@ -408,6 +463,7 @@ $('endBtn').onclick = () => { mode = null; moveFrom = -1; act({ t:'end' }); };
 $('hostBtn').onclick = host;
 $('joinBtn').onclick = join;
 addEventListener('resize', () => state && render());
+if (browserInfo().inApp) $('lobbyInfo').innerHTML = `<div class="panel" style="margin:10px 0;border-color:#a33;background:#fbe9e4">⚠️ <b>You opened this inside another app.</b> Connections often fail here: tap ⋯ and choose <b>Open in Chrome / Safari</b>.</div>`;
 const qs = new URLSearchParams(location.search).get('room'); if (qs) $('code').value = qs;
 </script>
 </body>

@@ -13,7 +13,20 @@ An asymmetric woodland war for 2–4 friends that runs in the browser. Inspired 
 - Friends open the link and click **Join**.
 - The host clicks **Start game** once 2–4 players are in.
 
-The browsers connect to each other directly (WebRTC via PeerJS's free public broker), so you don't need a server. The host's tab runs the game, so **the host must keep their tab open**.
+Players find each other through several free public relays ([Trystero](https://github.com/dmotz/trystero)), then the browsers talk directly. No server is needed. The host's tab runs the game, so **the host must keep their tab open**.
+
+## If someone can't connect
+The page shows a code such as `E2 · relays 0/5 · Android Chrome · IN-APP`. What it means:
+
+| Code | Meaning | Usual fix |
+|---|---|---|
+| E1 | The connection code didn't load | Check internet; turn off ad blocker |
+| E2 | No matchmaking relay reachable (`relays 0/N`) | Turn off ad blocker/VPN, switch Wi-Fi ↔ mobile data |
+| E3 | Nobody answered in the room | Check the code; host must keep the game open |
+| E4 | Found the player but direct link blocked | Try another network (strict NAT/firewall) |
+| E5 | Lost connection to the host | Host closed or locked their phone |
+
+`IN-APP` means the link was opened inside WhatsApp/Instagram/etc. Open it in Chrome or Safari instead.
 
 ## Rules
 3 actions per turn: **Recruit** (at your camp), **Build** (where you rule), **Move** (to an adjacent clearing), **Battle**.
