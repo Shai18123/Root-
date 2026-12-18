@@ -8,12 +8,19 @@ const HELP = `<ul style="margin:6px 0 0 18px;padding:0">
 // Messages travel through public MQTT relay servers (several at once, so one going down doesn't matter).
 // No direct browser-to-browser link is needed, so strict home, school or mobile networks work too.
 const MQTT = 'https://esm.run/mqtt@5.10.4';
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+// shiftr.io runs on port 443 like normal websites, so even strict networks reach it.
+const BROKERS = [
+  { tag:'S', url:'wss://public.cloud.shiftr.io', username:'public', password:'public' },
+  { tag:'E', url:'wss://broker.emqx.io:8084/mqtt' },
+  { tag:'H', url:'wss://broker.hivemq.com:8884/mqtt' },
+];
+// Bump when the message format changes, so mismatched copies tell the player to reload.
+const NET_VERSION = 3;
 const selfId = Math.random().toString(36).slice(2, 12);
 let clients = [];
 // Error codes players can read out when reporting a problem:
 // E1 connection code didn't load · E2 no relay reachable · E3 nobody answered in the room
-// E4 found the player but direct link blocked · E5 lost the host
+// E5 lost the host (E4, a blocked direct link, no longer happens: messages go through relays)
 const ERRS = { E1:'The game could not load its connection code.', E2:'Your browser could not reach any matchmaking relay.',
   E3:'Nobody answered in this room.', E5:'Lost connection to the host.' };
 function browserInfo() {
@@ -27,8 +34,9 @@ function browserInfo() {
 async function diag() {
   let open = 0, total = 0;
   total = clients.length; open = clients.filter(c => c.connected).length;
+  const tags = BROKERS.filter((_, i) => clients[i]?.connected).map(b => b.tag).join('') || '-';
   const b = browserInfo();
-  return `relays ${open}/${total} · ${b.os} ${b.br}${b.inApp ? ' · IN-APP' : ''}${navigator.onLine ? '' : ' · OFFLINE'}`;
+  return `v${NET_VERSION} · relays ${open}/${total} ${tags} · ${b.os} ${b.br}${b.inApp ? ' · IN-APP' : ''}${navigator.onLine ? '' : ' · OFFLINE'}`;
 }
 async function showErr(code) {
   const d = await diag(), full = `${code} · ${d}`;
@@ -51,9 +59,9 @@ async function leaveRoom() { clearTimeout(joinTimer); if (room) { const r = room
 function relayRoom(mqtt, code) {
   const base = `${APP_ID}/v2/${code}`, seen = new Set(), last = new Map(), on = { join:[], leave:[], err:[], msg:null };
   const gone = id => { if (last.delete(id)) on.leave.forEach(f => f({ userId:id })); };
-  const pub = (to, body) => { const pkt = JSON.stringify({ id: Math.random().toString(36).slice(2), from: selfId, ...body });
+  const pub = (to, body) => { const pkt = JSON.stringify({ id: Math.random().toString(36).slice(2), from: selfId, v: NET_VERSION, ...body });
     clients.forEach(c => c.connected && c.publish(to ? `${base}/to/${to}` : `${base}/all`, pkt)); };
-  clients = BROKERS.map(url => mqtt.connect(url, { keepalive:20, reconnectPeriod:3000, connectTimeout:8000, clean:true }));
+  clients = BROKERS.map(({ url, username, password }) => mqtt.connect(url, { keepalive:20, reconnectPeriod:3000, connectTimeout:8000, clean:true, username, password }));
   clients.forEach(c => {
     c.on('connect', () => c.subscribe([`${base}/all`, `${base}/to/${selfId}`], () => pub(null, { hello:true })));
     c.on('error', () => {});
@@ -61,6 +69,7 @@ function relayRoom(mqtt, code) {
       let m; try { m = JSON.parse(buf); } catch { return; }
       if (!m || typeof m !== 'object' || m.from === selfId || typeof m.from !== 'string' || seen.has(m.id)) return;
       seen.add(m.id);
+      if (m.v !== NET_VERSION) { if (!state) $('lobbyInfo').innerHTML = `<div class="panel" style="margin:10px 0;border-color:#a33;background:#fbe9e4">⚠️ <b>You and the other player have different versions of the game.</b> Both of you: reload the page (pull down / Ctrl+F5) and try again.</div>`; return; }
       if (m.bye) return gone(m.from);
       const fresh = !last.has(m.from); last.set(m.from, Date.now());
       if (fresh) { on.join.forEach(f => f({ userId:m.from })); if (m.hello) pub(m.from, { here:true }); }
