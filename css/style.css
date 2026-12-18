@@ -48,7 +48,7 @@
   @keyframes spin { to { transform:rotate(360deg); } }
   @keyframes pulse { from { transform:scale(1); opacity:.9; } to { transform:scale(1.7); opacity:0; } }
   @keyframes breathe { 50% { opacity:.35; } }
-  .quest { font-size:13px; margin-top:3px; padding:2px 6px; border-radius:6px; background:#fff8; border-left:3px solid var(--c); }
+  .quest { font-size:13px; margin-top:3px; padding:2px 6px; border-radius:6px; background:color-mix(in srgb, var(--c) 14%, #fff); border:1px solid color-mix(in srgb, var(--c) 40%, transparent); }
   .season { padding:8px 10px; margin:-4px -4px 8px; border-radius:10px; background:linear-gradient(90deg,#3f6b2c22,#c9a56a33); border:1px solid #c9ad78; }
   .fc.pick { cursor:pointer; transition:transform .1s; } .fc.pick:hover { transform:translateY(-2px); }
   .fc.taken { opacity:.45; } .fc.mine { box-shadow:0 0 0 3px var(--c), 0 0 14px var(--c); }
