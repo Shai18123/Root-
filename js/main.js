@@ -13,6 +13,7 @@ $('endBtn').onclick = () => { mode = null; moveFrom = -1; act({ t:'end' }); };
 $('hostBtn').onclick = host;
 $('joinBtn').onclick = join;
 addEventListener('resize', () => state && render());
+$('bgmap').innerHTML = DEFS + scenery(false); // lobby backdrop; removed when the game starts
 showResume();
-if (browserInfo().inApp) $('lobbyInfo').innerHTML += `<div class="panel" style="margin:10px 0;border-color:#a33;background:#fbe9e4">⚠️ <b>You opened this inside another app.</b> Connections often fail here: tap ⋯ and choose <b>Open in Chrome / Safari</b>.</div>`;
+if (browserInfo().inApp) $('lobbyInfo').innerHTML += `<div class="panel err">⚠️ <b>You opened this inside another app.</b> Connections often fail here: tap ⋯ and choose <b>Open in Chrome / Safari</b>.</div>`;
 const qs = new URLSearchParams(location.search).get('room'); if (qs) $('code').value = qs;

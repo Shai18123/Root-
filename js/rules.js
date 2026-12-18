@@ -37,16 +37,16 @@ function apply(st, seat, a) {
   if (seat !== st.turn) return 'Not your turn.';
   const me = st.players[seat], F = FACTIONS[me.f], name = me.name;
   const c = a.c|0, ok = i => Number.isInteger(i) && i>=0 && i<NODES.length;
-  if (a.t !== 'end' && !ok(a.c)) return 'Bad clearing.';
+  if (a.t !== 'end' && !ok(a.c)) return 'Bad tile.';
   if (a.t === 'recruit') {
     if (!st.map[c].b[seat] && !(F.power==='spawn' && ruler(st,c)===seat)) return F.power==='spawn' ? 'Recruit where you have a camp or rule.' : 'You need a camp there to recruit.';
     const n = Math.min((F.power==='recruit2' ? 2 : 1) + (season(st)==='bloom' ? 1 : 0), me.supply);
     if (!n) return 'No warriors left in supply.';
-    st.map[c].w[seat] += n; me.supply -= n; st.log.push(`${name} recruits ${n} in clearing ${c+1}.`);
+    st.map[c].w[seat] += n; me.supply -= n; st.log.push(`${name} recruits ${n} on tile ${c+1}.`);
   } else if (a.t === 'build') {
-    if (ruler(st,c) !== seat) return 'You must rule a clearing to build there.';
+    if (ruler(st,c) !== seat) return 'You must rule a tile to build there.';
     if (st.map[c].b[seat]) return 'You already have a camp there.';
-    st.map[c].b[seat] = true; st.log.push(`${name} builds a camp in clearing ${c+1}.`);
+    st.map[c].b[seat] = true; st.log.push(`${name} builds a camp on tile ${c+1}.`);
   } else if (a.t === 'move') {
     const to = a.to, n = a.n;
     if (!ok(to) || !reach(c, F.power==='fly' ? 2 : 1).has(to)) return 'Too far to move there.';
@@ -85,9 +85,9 @@ function endTurn(st) {
   const campBonus = (FACTIONS[st.players[p].f].power === 'vigil' ? 1 : 0) + (season(st) === 'harvest' ? 1 : 0);
   const camps = campBonus * st.map.filter(m => m.b[p]).length;
   st.players[p].vp += ruled + camps;
-  st.log.push(`${st.players[p].name} rules ${ruled} clearings and scores ${ruled + camps}${camps ? ` (+${camps} for camps)` : ''}.`);
+  st.log.push(`${st.players[p].name} rules ${ruled} tiles and scores ${ruled + camps}${camps ? ` (+${camps} for camps)` : ''}.`);
   const me = st.players[p];
-  st.relics = st.relics.filter(c => { if (ruler(st,c) !== p) return true; me.relics++; me.vp += 2; st.log.push(`💎 ${me.name} claims the relic in clearing ${c+1} (+2).`); return false; });
+  st.relics = st.relics.filter(c => { if (ruler(st,c) !== p) return true; me.relics++; me.vp += 2; st.log.push(`💎 ${me.name} claims the relic on tile ${c+1} (+2).`); return false; });
   me.quests = me.quests.map(q => { if (!QUESTS[q].ok(st,p)) return q; me.vp += QUESTS[q].vp; st.log.push(`🎯 ${me.name} completes “${QUESTS[q].text}” (+${QUESTS[q].vp}).`); return drawQuest(st); });
   nextTurn(st);
 }

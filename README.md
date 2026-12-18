@@ -29,11 +29,11 @@ The page shows a code such as `E2 · relays 0/5 · Android Chrome · IN-APP`. Wh
 `IN-APP` means the link was opened inside WhatsApp/Instagram/etc. Open it in Chrome or Safari instead.
 
 ## Rules
-Pick a faction in the lobby. Each turn you get **3 actions**: **Recruit** (at your camp), **Build** (where you rule), **Move** (to an adjacent clearing), **Battle**.
-You **rule** a clearing when you have the most pieces there. At the end of your turn you score 1 VP per clearing you rule. **First to 25 VP wins.**
+Pick a faction in the lobby. Each turn you get **3 actions**: **Recruit** (at your camp), **Build** (where you rule), **Move** (to a neighbouring hex tile), **Battle**.
+You **rule** a tile when you have the most pieces there. At the end of your turn you score 1 VP per tile you rule. **First to 25 VP wins.**
 
 - 🎯 **Quests:** everyone has 2 public goals. Complete one at the end of your turn for bonus VP, then draw a new one.
-- 💎 **Relics:** clearings 2, 6, 7 and 11 hold relics. Rule one at the end of your turn to claim it (+2 VP).
+- 💎 **Relics:** tiles 2, 6, 7 and 11 hold relics. Rule one at the end of your turn to claim it (+2 VP).
 - 🍂 **Seasons:** every round a random season bends one rule (4 actions, stronger attacks, extra recruits…).
 
 | Faction | Power |
@@ -59,12 +59,12 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 |---|---|
 | `index.html` | Page markup only |
 | `css/style.css` | All styling (phone layout at the bottom) |
-| `js/data.js` | **Game content**: factions, map, quests, seasons. Add new content here |
+| `js/data.js` | **Game content**: factions, hex map and terrain, quests, seasons. Add new content here |
 | `js/rules.js` | Pure game rules plus self-tests (no page or network code) |
 | `js/util.js` | Shared page state and helpers |
 | `js/net.js` | Connection layer (Trystero), retries, error codes |
 | `js/lobby.js` | Host/join, faction picker, rejoin/resume |
-| `js/board.js` | Drawing the map and side panels |
+| `js/board.js` | Painted hex board, miniatures, score track and HUD |
 | `js/main.js` | Button wiring and startup |
 
 **Add a faction:** add one line to `FACTIONS` in `js/data.js`, then handle its `power` in `js/rules.js`.
