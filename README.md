@@ -66,7 +66,8 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 | `js/lobby.js` | Host/join, faction picker, rejoin/resume |
 | `js/board.js` | Side panels, and the flat map used when 3D isn't available |
 | `js/board3d.js` | The 3D tabletop board (Three.js): scenery, figures, glows, tapping clearings |
-| `assets/models/` | 3D scenery models |
+| `assets/models/` | 3D models: Kenney scenery, plus our figures and camp tower (`fig_*.glb`, `camp_tower.glb`) |
+| `tools/models.py` | Blender script that builds the figures and tower. Rebuild with `blender -b --python tools/models.py -- assets/models preview.png` |
 | `js/main.js` | Button wiring and startup |
 
 **Add a faction:** add one line to `FACTIONS` in `js/data.js`, then handle its `power` in `js/rules.js`.
@@ -74,4 +75,4 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 
 ## Credits
 
-3D scenery (trees, rocks, plants, tents) from the **Nature Kit by Kenney** (www.kenney.nl), CC0 public domain. 3D engine: [Three.js](https://threejs.org) (MIT).
+3D scenery (trees, rocks, plants) from the **Nature Kit by Kenney** (www.kenney.nl), CC0 public domain. 3D engine: [Three.js](https://threejs.org) (MIT).

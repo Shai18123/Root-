@@ -1,8 +1,9 @@
 // 3D tabletop board (Three.js). Draws the same game state as the SVG board in board.js,
 // which stays as the fallback when WebGL or the 3D library is unavailable.
-// Scenery models: Kenney Nature Kit (CC0). Faction figures are built from simple shapes below.
+// Scenery models: Kenney Nature Kit (CC0). Figures and camps: our own Blender models (tools/models.py).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // ---------- Coordinates: the SVG map is 1000×700; the 3D board is 20×14 units ----------
@@ -80,47 +81,13 @@ function label(text, bg = '#16110b', fg = '#ffffff', ring = '#d6b25e') {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.renderOrder = 10; return sp;
 }
 
-// ---------- Faction figures: chunky toy animals built from primitives ----------
-const mat = (color, rough = .55) => new THREE.MeshStandardMaterial({ color, roughness: rough });
-const BLACK = mat('#151515', .3), WHITE = mat('#f3eee2', .6), CREAM = mat('#e8d6b0', .7);
-function part(geo, m, x, y, z, sx = 1, sy = 1, sz = 1) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; return o; }
-const SPH = new THREE.SphereGeometry(1, 20, 14), CONE = new THREE.ConeGeometry(1, 1, 14), CAP = new THREE.CapsuleGeometry(1, 1, 6, 14), CYL = new THREE.CylinderGeometry(1, 1, 1, 24);
-const FIGURE_CACHE = {};
-function figure(fi) {
-  if (FIGURE_CACHE[fi]) return FIGURE_CACHE[fi].clone();
-  const f = FACTIONS[fi], body = mat(f.color), dark = mat(new THREE.Color(f.color).multiplyScalar(.55)), g = new THREE.Group();
-  g.add(part(CYL, dark, 0, .04, 0, .34, .08, .34));                    // base
-  g.add(part(CAP, body, 0, .36, 0, .19, .16, .17));                    // body
-  g.add(part(SPH, body, 0, .72, .02, .19, .18, .18));                  // head
-  const eyes = (y = .76, z = .17, s = .028, x = .065) => { g.add(part(SPH, BLACK, -x, y, z, s, s, s)); g.add(part(SPH, BLACK, x, y, z, s, s, s)); };
-  const ears = (m, h = .14, x = .11, y = .88) => { g.add(part(CONE, m, -x, y, 0, .06, h, .05)); g.add(part(CONE, m, x, y, 0, .06, h, .05)); };
-  switch (f.power) {
-    case 'recruit2': // badger: white face stripe
-      g.add(part(SPH, WHITE, 0, .78, .1, .06, .12, .1)); g.add(part(SPH, dark, -.13, .86, 0, .05, .05, .04)); g.add(part(SPH, dark, .13, .86, 0, .05, .05, .04)); eyes(); break;
-    case 'fly': // heron: long beak and crest
-      g.add(part(CONE, mat('#e8b84a'), 0, .72, .27, .04, .22, .04).rotateX(Math.PI / 2)); g.add(part(CONE, dark, 0, .93, -.06, .03, .16, .03).rotateX(-.6)); eyes(.78, .15); break;
-    case 'armor': // hedgehog: spikes on back and head
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 1.6 + 2.4, y = .35 + (i % 4) * .14;
-        g.add(part(CONE, dark, Math.cos(a) * .17, y, Math.sin(a) * .15 - .03, .035, .13, .035).rotateX(-.9)); }
-      g.add(part(SPH, CREAM, 0, .7, .17, .06, .05, .05)); eyes(.76, .15); break;
-    case 'trophies': // moth: wings and antennae
-      g.add(part(SPH, mat('#d9c4f0'), -.2, .45, -.12, .2, .26, .03).rotateY(.5)); g.add(part(SPH, mat('#d9c4f0'), .2, .45, -.12, .2, .26, .03).rotateY(-.5));
-      g.add(part(CYL, BLACK, -.06, .95, .05, .01, .2, .01).rotateZ(.35)); g.add(part(CYL, BLACK, .06, .95, .05, .01, .2, .01).rotateZ(-.35)); eyes(.74, .16, .04); break;
-    case 'swift': // otter: round ears, cream muzzle, tail
-      g.add(part(SPH, body, -.13, .86, 0, .05, .05, .04)); g.add(part(SPH, body, .13, .86, 0, .05, .05, .04));
-      g.add(part(SPH, CREAM, 0, .69, .16, .09, .06, .05)); g.add(part(CAP, dark, 0, .2, -.22, .05, .18, .05).rotateX(-1.1)); eyes(); break;
-    case 'raid': // fox: tall ears, white muzzle, bushy tail
-      ears(body, .2, .11, .92); g.add(part(CONE, WHITE, 0, .69, .2, .06, .12, .05).rotateX(Math.PI / 2));
-      g.add(part(SPH, body, 0, .3, -.27, .08, .08, .18).rotateX(-.5)); g.add(part(SPH, WHITE, 0, .4, -.42, .05, .05, .06)); eyes(.77, .15); break;
-    case 'vigil': // owl: ear tufts, big eyes, beak
-      ears(dark, .12, .12, .9); g.add(part(SPH, WHITE, -.075, .75, .15, .06, .06, .03)); g.add(part(SPH, WHITE, .075, .75, .15, .06, .06, .03));
-      eyes(.75, .18, .03, .075); g.add(part(CONE, mat('#e8b84a'), 0, .68, .19, .025, .06, .025).rotateX(Math.PI)); break;
-    case 'spawn': // frog: big eyes on top, wide mouth
-      g.add(part(SPH, body, -.09, .88, .05, .07, .07, .07)); g.add(part(SPH, body, .09, .88, .05, .07, .07, .07));
-      eyes(.9, .1, .035, .09); g.add(part(SPH, BLACK, 0, .67, .16, .1, .01, .03)); break;
-  }
-  FIGURE_CACHE[fi] = g; return g.clone();
-}
+// ---------- Faction figures and camps: Blender models from tools/models.py ----------
+const ANIMAL = { recruit2: 'badger', fly: 'heron', armor: 'hedgehog', trophies: 'moth', swift: 'otter', raid: 'fox', vigil: 'owl', spawn: 'frog' };
+const TEAM_CAMPS = {};
+// Parts made with the material "Team" take the faction's colour.
+function recolor(obj, color) { obj.traverse(m => { if (m.isMesh && m.material.name === 'Team') { m.material = m.material.clone(); m.material.color.set(color); } }); return obj; }
+const figure = fi => models['fig_' + ANIMAL[FACTIONS[fi].power]].clone();
+const camp = fi => (TEAM_CAMPS[fi] ??= recolor(models.camp_tower.clone(), FACTIONS[fi].color)).clone();
 
 // ---------- Scene ----------
 let renderer, scene, camera, controls, host, world, dyn, waterTex;
@@ -132,7 +99,7 @@ let hoverC = -1, downAt = null;
 function fit(obj, h) { const v = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()), s = h / Math.max(.001, v.x, v.y, v.z); obj.scale.setScalar(s); return obj; }
 function place(name, x, y, h, rot = rnd() * Math.PI * 2) {
   const o = fit(models[name].clone(), h), p = toWorld(x, y); o.position.copy(p); o.rotation.y = rot;
-  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); world.add(o); return o;
+  world.add(o); return o;
 }
 
 function buildStatic() {
@@ -201,7 +168,7 @@ function buildStatic() {
 // ---------- Per-update layer: ownership glow, pieces, relics, highlights ----------
 // Geometries are cached; per-render materials are marked tmp and freed when the layer is rebuilt.
 const RINGS = {}, ringGeo = (a, b) => RINGS[a + ',' + b] ??= new THREE.RingGeometry(a, b, 64);
-const GEM = new THREE.OctahedronGeometry(.22), BOX = new THREE.BoxGeometry(1, 1, 1);
+const GEM = new THREE.OctahedronGeometry(.22);
 const tmp = m => (m.userData.tmp = true, m);
 function glowRing(p, color, inner, outer, opacity, y = .18) {
   const m = new THREE.Mesh(ringGeo(inner, outer), tmp(new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })));
@@ -231,16 +198,11 @@ function update(st, targets) {
     const slots = here.length === 1 ? [[0, .1]] : [[-.55, -.35], [.55, -.35], [-.55, .5], [.55, .5]];
     here.forEach((s, i) => {
       const fi = st.players[s].f, [dx, dz] = slots[i], w = st.map[c].w[s], bx = p.x + dx, bz = p.z + dz;
-      if (st.map[c].b[s]) { // camp: a tent with a flag in the faction colour
-        const tent = fit(models.tent_detailedClosed.clone(), .75); tent.position.set(bx - (w ? .32 : 0), .16, bz - (w ? .18 : 0)); tent.rotation.y = .5;
-        tent.traverse(m => { if (m.isMesh) m.castShadow = true; }); dyn.add(tent);
-        const pole = part(CYL, tmp(mat('#3b2a1a')), bx - (w ? .32 : 0) + .22, .55, bz - (w ? .18 : 0), .012, .8, .012);
-        const flag = part(BOX, tmp(mat(FACTIONS[fi].color)), bx - (w ? .32 : 0) + .35, .82, bz - (w ? .18 : 0), .24, .14, .01);
-        dyn.add(pole, flag); tickers.push(t => flag.rotation.y = Math.sin(t * 3 + c) * .25);
-      }
+      const face = -world.rotation.y; // figures always face the camera, also on the turned phone board
+      if (st.map[c].b[s]) { const t = camp(fi); t.scale.setScalar(1.3); t.position.set(bx - (w ? .38 : 0), .16, bz - (w ? .3 : 0)); t.rotation.y = face; dyn.add(t); }
       if (w) {
-        for (let k = Math.min(w, 3) - 1; k >= 0; k--) { const f = figure(fi); f.scale.setScalar(1.55); f.position.set(bx + k * .36, .16, bz + .15 - k * .24); dyn.add(f); }
-        const n = countLabel(w); n.scale.setScalar(.5); n.position.set(bx + .6, 1.75, bz + .15); dyn.add(n);
+        for (let k = Math.min(w, 3) - 1; k >= 0; k--) { const f = figure(fi); f.scale.setScalar(1.05); f.position.set(bx + .1 + k * .34, .16, bz + .2 - k * .2); f.rotation.y = face + (k - 1) * .25; dyn.add(f); }
+        const n = countLabel(w); n.scale.setScalar(.5); n.position.set(bx + .75, 1.45, bz + .25); dyn.add(n);
       }
     });
   });
@@ -274,9 +236,10 @@ async function init() {
   sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 10, bottom: -10, near: 1, far: 50 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .02;
   scene.add(sun); const fill = new THREE.DirectionalLight('#9ab8ff', .5); fill.position.set(8, 6, -8); scene.add(fill);
   world = new THREE.Group(); scene.add(world);
-  const loader = new GLTFLoader(), names = ['tree_pineTallA_detailed', 'tree_pineTallB_detailed', 'tree_pineRoundB', 'tree_pineDefaultA', 'tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'tree_oak_dark', 'tree_default_dark',
-    'rock_largeA', 'rock_largeC', 'rock_smallC', 'stone_tallB', 'plant_bushDetailed', 'plant_bushLarge', 'plant_bushSmall', 'mushroom_redGroup', 'mushroom_tanGroup', 'flower_purpleA', 'flower_yellowB', 'flower_redA', 'log', 'stump_roundDetailed', 'tent_detailedClosed', 'lily_large', 'grass_large'];
-  await Promise.all(names.map(n => loader.loadAsync(`assets/models/${n}.glb`).then(g => models[n] = g.scene)));
+  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/')), names = ['tree_pineTallA_detailed', 'tree_pineTallB_detailed', 'tree_pineRoundB', 'tree_pineDefaultA', 'tree_oak', 'tree_default', 'tree_fat', 'tree_detailed', 'tree_oak_dark', 'tree_default_dark',
+    'rock_largeA', 'rock_largeC', 'rock_smallC', 'stone_tallB', 'plant_bushDetailed', 'plant_bushLarge', 'plant_bushSmall', 'mushroom_redGroup', 'mushroom_tanGroup', 'flower_purpleA', 'flower_yellowB', 'flower_redA', 'log', 'stump_roundDetailed', 'lily_large', 'grass_large', 'camp_tower', ...Object.values(ANIMAL).map(a => 'fig_' + a)];
+  await Promise.all(names.map(n => loader.loadAsync(`assets/models/${n}.glb`).then(g => { g.scene.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); models[n] = g.scene; })));
+  for (const f of FACTIONS) recolor(models['fig_' + ANIMAL[f.power]], f.color);
   buildStatic();
   controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enablePan: false, enableDamping: true, minDistance: 9, maxDistance: 30, minPolarAngle: .25, maxPolarAngle: 1.15, minAzimuthAngle: -.7, maxAzimuthAngle: .7 });
