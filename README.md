@@ -13,7 +13,7 @@ An asymmetric woodland war for 2–4 friends that runs in the browser. Inspired 
 - Friends open the link and click **Join**.
 - The host clicks **Start game** once 2–4 players are in.
 
-Players find each other through several free public relays ([Trystero](https://github.com/dmotz/trystero)), then the browsers talk directly. No server is needed. The host's tab runs the game, so **the host must keep their tab open**.
+Game messages travel through three free public MQTT relay servers at once (EMQX, HiveMQ, Mosquitto), so it works even on networks that block direct browser-to-browser links. No server of your own is needed. Anyone who knows a room code could read that room's messages, so don't put anything private in player names. The host's tab runs the game, so **the host must keep their tab open**.
 
 ## If someone can't connect
 The page shows a code such as `E2 · relays 0/5 · Android Chrome · IN-APP`. What it means:
@@ -23,7 +23,6 @@ The page shows a code such as `E2 · relays 0/5 · Android Chrome · IN-APP`. Wh
 | E1 | The connection code didn't load | Check internet; turn off ad blocker |
 | E2 | No matchmaking relay reachable (`relays 0/N`) | Turn off ad blocker/VPN, switch Wi-Fi ↔ mobile data |
 | E3 | Nobody answered in the room | Check the code; host must keep the game open |
-| E4 | Found the player but direct link blocked | Try another network (strict NAT/firewall) |
 | E5 | Lost connection to the host | Host closed or locked their phone |
 
 `IN-APP` means the link was opened inside WhatsApp/Instagram/etc. Open it in Chrome or Safari instead.
@@ -62,7 +61,7 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 | `js/data.js` | **Game content**: factions, map, quests, seasons. Add new content here |
 | `js/rules.js` | Pure game rules plus self-tests (no page or network code) |
 | `js/util.js` | Shared page state and helpers |
-| `js/net.js` | Connection layer (Trystero), retries, error codes |
+| `js/net.js` | Connection layer (MQTT relays), presence, retries, error codes |
 | `js/lobby.js` | Host/join, faction picker, rejoin/resume |
 | `js/board.js` | Side panels, and the flat map used when 3D isn't available |
 | `js/board3d.js` | The 3D tabletop board (Three.js): scenery, figures, glows, tapping clearings |

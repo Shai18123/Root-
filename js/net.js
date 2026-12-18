@@ -5,12 +5,17 @@ const HELP = `<ul style="margin:6px 0 0 18px;padding:0">
   <li>Turn off <b>ad blockers, VPN</b> or browser “shields” for this page.</li>
   <li>Switch network: <b>Wi-Fi ↔ mobile data</b>.</li>
   <li>Make sure the host still has the game open and the code is right.</li></ul>`;
-const TRYSTERO = 'https://esm.run/trystero@0.27.0';
+// Messages travel through public MQTT relay servers (several at once, so one going down doesn't matter).
+// No direct browser-to-browser link is needed, so strict home, school or mobile networks work too.
+const MQTT = 'https://esm.run/mqtt@5.10.4';
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+const selfId = Math.random().toString(36).slice(2, 12);
+let clients = [];
 // Error codes players can read out when reporting a problem:
 // E1 connection code didn't load · E2 no relay reachable · E3 nobody answered in the room
 // E4 found the player but direct link blocked · E5 lost the host
 const ERRS = { E1:'The game could not load its connection code.', E2:'Your browser could not reach any matchmaking relay.',
-  E3:'Nobody answered in this room.', E4:'Found the other player, but your networks blocked a direct link.', E5:'Lost connection to the host.' };
+  E3:'Nobody answered in this room.', E5:'Lost connection to the host.' };
 function browserInfo() {
   const ua = navigator.userAgent;
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Other';
@@ -21,7 +26,7 @@ function browserInfo() {
 }
 async function diag() {
   let open = 0, total = 0;
-  try { const { getRelaySockets } = await import(TRYSTERO); const ws = Object.values(getRelaySockets()); total = ws.length; open = ws.filter(w => w.readyState === 1).length; } catch {}
+  total = clients.length; open = clients.filter(c => c.connected).length;
   const b = browserInfo();
   return `relays ${open}/${total} · ${b.os} ${b.br}${b.inApp ? ' · IN-APP' : ''}${navigator.onLine ? '' : ' · OFFLINE'}`;
 }
@@ -41,19 +46,49 @@ async function showErr(code) {
   $('retryBtn').onclick = () => { retries = 0; leaveRoom().then(lastStart); };
 }
 async function leaveRoom() { clearTimeout(joinTimer); if (room) { const r = room; room = null; try { await r.leave(); } catch {} } }
+// A small room over MQTT with the same shape the lobby code uses:
+// onUserJoin / onUserLeave / onError / leave, and an action with send(data, {target}) / onMessage.
+function relayRoom(mqtt, code) {
+  const base = `${APP_ID}/v2/${code}`, seen = new Set(), last = new Map(), on = { join:[], leave:[], err:[], msg:null };
+  const gone = id => { if (last.delete(id)) on.leave.forEach(f => f({ userId:id })); };
+  const pub = (to, body) => { const pkt = JSON.stringify({ id: Math.random().toString(36).slice(2), from: selfId, ...body });
+    clients.forEach(c => c.connected && c.publish(to ? `${base}/to/${to}` : `${base}/all`, pkt)); };
+  clients = BROKERS.map(url => mqtt.connect(url, { keepalive:20, reconnectPeriod:3000, connectTimeout:8000, clean:true }));
+  clients.forEach(c => {
+    c.on('connect', () => c.subscribe([`${base}/all`, `${base}/to/${selfId}`], () => pub(null, { hello:true })));
+    c.on('error', () => {});
+    c.on('message', (_, buf) => {
+      let m; try { m = JSON.parse(buf); } catch { return; }
+      if (!m || typeof m !== 'object' || m.from === selfId || typeof m.from !== 'string' || seen.has(m.id)) return;
+      seen.add(m.id);
+      if (m.bye) return gone(m.from);
+      const fresh = !last.has(m.from); last.set(m.from, Date.now());
+      if (fresh) { on.join.forEach(f => f({ userId:m.from })); if (m.hello) pub(m.from, { here:true }); }
+      if ('d' in m) on.msg?.(m.d, { userId:m.from });
+    });
+  });
+  // Presence: everyone pings every 5 s; a player silent for 20 s has left.
+  const beat = setInterval(() => { pub(null, { ping:true }); for (const [id, t] of last) if (Date.now() - t > 20000) gone(id); }, 5000);
+  const check = setTimeout(() => { if (!clients.some(c => c.connected)) on.err.forEach(f => f({ code:'relay-failed' })); }, 10000);
+  return {
+    onUserJoin(f, o) { on.join.push(f); if (o?.replay) for (const id of last.keys()) f({ userId:id }); },
+    onUserLeave(f) { on.leave.push(f); },
+    onError(f) { on.err.push(f); },
+    makeAction() { return { send: (d, o) => pub(o?.target, { d }), onMessage: f => { on.msg = f; } }; },
+    async leave() { pub(null, { bye:true }); clearInterval(beat); clearTimeout(check); const cs = clients; clients = []; setTimeout(() => cs.forEach(c => c.end(true)), 300); },
+  };
+}
 async function openRoom(code, onMsg) {
-  let joinRoom;
-  try { ({ joinRoom } = await import(TRYSTERO)); }
+  let mqtt;
+  try { mqtt = (await import(MQTT)).default; }
   catch { showErr('E1'); return false; }
-  room = joinRoom({ appId: APP_ID, identity: 'none' }, code);
+  room = relayRoom(mqtt, code);
   msg = room.makeAction('msg');
   msg.onMessage((data, ctx) => data && typeof data === 'object' && onMsg(data, ctx.userId));
   room.onError(async e => {
-    if (e.code === 'relay-failed') {
-      // Every relay failed: retry a few times on our own before asking the player to change something.
-      if (retries++ < 3) { $('lobbyInfo').innerHTML = `Connection trouble, retrying (${retries}/3)…`; await leaveRoom(); setTimeout(lastStart, 2000); }
-      else showErr('E2');
-    } else if (e.code === 'peer-connect-failed') showErr('E4');
+    // Every relay failed: retry a few times on our own before asking the player to change something.
+    if (retries++ < 3) { $('lobbyInfo').innerHTML = `Connection trouble, retrying (${retries}/3)…`; await leaveRoom(); setTimeout(lastStart, 2000); }
+    else showErr('E2');
   });
   return true;
 }
