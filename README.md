@@ -64,8 +64,14 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 | `js/util.js` | Shared page state and helpers |
 | `js/net.js` | Connection layer (Trystero), retries, error codes |
 | `js/lobby.js` | Host/join, faction picker, rejoin/resume |
-| `js/board.js` | Drawing the map and side panels |
+| `js/board.js` | Side panels, and the flat map used when 3D isn't available |
+| `js/board3d.js` | The 3D tabletop board (Three.js): scenery, figures, glows, tapping clearings |
+| `assets/models/` | 3D scenery models |
 | `js/main.js` | Button wiring and startup |
 
 **Add a faction:** add one line to `FACTIONS` in `js/data.js`, then handle its `power` in `js/rules.js`.
 **Add a quest or season:** add one line to `QUESTS` or `SEASONS` in `js/data.js` (seasons also need their effect in `rules.js`).
+
+## Credits
+
+3D scenery (trees, rocks, plants, tents) from the **Nature Kit by Kenney** (www.kenney.nl), CC0 public domain. 3D engine: [Three.js](https://threejs.org) (MIT).

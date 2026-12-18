@@ -71,6 +71,7 @@ function render() {
     svg += '</g>';
   });
   $('map').innerHTML = svg;
+  window.Board3D?.update(st, targets);
   $('players').innerHTML = '<h3 style="margin:0 0 4px">Factions</h3>' + st.players.map((p,s) => { const f = FACTIONS[p.f];
     return `<div class="p ${s===st.turn && st.winner<0 ?'turn':''} ${p.gone?'gone':''}" style="--c:${f.color}; background:${f.color}1c">
       <div class="ava">${f.emoji}</div>

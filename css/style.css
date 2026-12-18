@@ -84,3 +84,4 @@
     .factions { grid-template-columns:1fr; }
     #log { max-height:160px; }
   }
+#scene { display:block; width:100%; border-radius:6px; }
