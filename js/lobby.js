@@ -52,7 +52,7 @@ function broadcast() {
   if (state) { saveHost(); render(); }
 }
 async function join() {
-  const code = $('code').value.trim().toUpperCase(); if (!code) return alert('Enter the room code.');
+  const code = $('code').value.trim().toUpperCase(); if (!code) return toast('Enter the room code first.', 'err');
   lastStart = join; mySeat = -1; hostUser = null; roomCode = code;
   localStorage.setItem('thicket-last-room', code);
   $('lobbyInfo').innerHTML = `Looking for room <b>${esc(code)}</b>…`;
@@ -67,11 +67,12 @@ function onGuestMsg(m, user) {
   }
   if (user !== hostUser) return; // ignore anyone else pretending to be the host
   if (m.t === 'seat') { clearTimeout(joinTimer); mySeat = m.seat; retries = 0; }
-  else if (m.t === 'lobby') { lobby = m.lobby; showLobby(); }
+  else if (m.t === 'lobby') { lobby = m.lobby; state = null; lastLog = 0; showLobby(); }
   else if (m.t === 'state') { state = m.state; render(); }
-  else if (m.t === 'err') alert(m.msg);
+  else if (m.t === 'err') toast(m.msg, 'err');
 }
 function showLobby() {
+  $('game').hidden = $('win').hidden = true; $('lobby').hidden = false;
   const link = location.origin + location.pathname + '?room=' + roomCode;
   const taken = f => lobby.findIndex(p => p.f === f);
   $('lobbyInfo').innerHTML = `${isHost ? '' : '<p>✅ <b>Connected!</b> Waiting for the host to start…</p>'}
@@ -80,7 +81,7 @@ function showLobby() {
     <p><b>Pick your faction:</b></p>
     <div class="factions">${FACTIONS.map((f, i) => { const t = taken(i);
       return `<div class="fc ${t < 0 ? 'pick' : t === mySeat ? 'mine' : 'taken'}" data-f="${i}" style="--c:${f.color}"><div class="ava">${f.emoji}</div>
-        <div><b>${f.name}</b>${t >= 0 ? ` — <i>${esc(lobby[t].name)}</i>` : ''}<br><small>${f.desc}</small></div></div>`; }).join('')}</div>
+        <div><b>${f.name}</b>${t >= 0 ? ` — <i>${esc(lobby[t].name)}</i>` : ''}<br>${factionRules(f)}</div></div>`; }).join('')}</div>
     ${isHost ? `<div class="row"><button id="startBtn" class="big" ${lobby.length < 2 ? 'disabled' : ''}>Start game</button> <span class="hint">needs 2+ players</span></div>` : ''}`;
   document.querySelectorAll('#lobbyInfo .fc.pick').forEach(el => el.onclick = () => {
     const f = +el.dataset.f;
@@ -91,6 +92,8 @@ function showLobby() {
     if (room) msg.send({ t:'lobby', lobby });
   }
 }
+// After a game: everyone goes back to the faction picker, keeping their seats.
+function backToLobby() { state = null; lastLog = 0; lobby = lobby.map(p => ({ ...p })); saveHost(); showLobby(); }
 function showResume() {
   const saved = JSON.parse(localStorage.getItem('thicket-host') || 'null'), last = localStorage.getItem('thicket-last-room');
   let html = '';
@@ -103,7 +106,7 @@ function showResume() {
 }
 
 function act(a) {
-  if (isHost) { const err = apply(state, 0, a); if (err) alert(err); else broadcast(); }
+  if (isHost) { const err = apply(state, 0, a); if (err) toast(err, 'err'); else broadcast(); }
   else msg.send({ t:'act', a }, { target:hostUser });
 }
 

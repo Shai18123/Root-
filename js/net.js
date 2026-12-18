@@ -15,7 +15,7 @@ const BROKERS = [
   { tag:'H', url:'wss://broker.hivemq.com:8884/mqtt' },
 ];
 // Bump when the message format changes, so mismatched copies tell the player to reload.
-const NET_VERSION = 3;
+const NET_VERSION = 4;
 const selfId = Math.random().toString(36).slice(2, 12);
 let clients = [];
 // Error codes players can read out when reporting a problem:

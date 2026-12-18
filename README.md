@@ -64,9 +64,11 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 | `js/net.js` | Connection layer (MQTT relays), presence, retries, error codes |
 | `js/lobby.js` | Host/join, faction picker, rejoin/resume |
 | `js/board.js` | Side panels, and the flat map used when 3D isn't available |
-| `js/board3d.js` | The 3D tabletop board (Three.js): scenery, figures, glows, tapping clearings |
+| `js/board3d.js` | The 3D tabletop board (Three.js): scenery, figures, glows, tapping clearings, and the move/battle/special animations |
 | `assets/models/` | 3D models: Kenney scenery, plus our figures and camp tower (`fig_*.glb`, `camp_tower.glb`) |
 | `tools/models.py` | Blender script that builds the figures and tower. Rebuild with `blender -b --python tools/models.py -- assets/models preview.png` |
+| `tools/sim.js` | Balance check: `node tools/sim.js .` plays 400 random games and prints win rates per faction |
+| `RULES.md` | The full player guide: rules, scoring, and every faction |
 | `js/main.js` | Button wiring and startup |
 
 **Add a faction:** add one line to `FACTIONS` in `js/data.js`, then handle its `power` in `js/rules.js`.

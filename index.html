@@ -6,11 +6,12 @@
 <title>Thicket — online woodland war</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 <header><h1>🌲 THICKET</h1><span>an asymmetric woodland war for 2–4 friends</span></header>
-<div id="toast"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="ask" hidden></div>
 
 <div id="lobby" class="panel">
   <h2>Join the forest</h2>
@@ -19,12 +20,13 @@
   <div class="row"><input id="code" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase;width:150px"><button id="joinBtn" class="big">🐾 Join</button></div>
   <div id="lobbyInfo"></div>
   <h3>How to play</h3>
-  <p>Each turn you get <b>3 actions</b>: <b>Recruit</b> (add warriors in a clearing with your camp), <b>Build</b> (add a camp in a clearing you rule),
-  <b>Move</b> (send warriors to an adjacent clearing), <b>Battle</b> (attack the strongest enemy in a clearing). You <b>rule</b> a clearing when you have the most pieces there.
+  <p>Each turn you get <b>3 actions</b>: <b>Recruit</b> (add warriors in a clearing with your camp), <b>Build</b> (add a camp where you rule with 2+ warriors),
+  <b>Move</b> (send warriors to an adjacent clearing), <b>Battle</b> (attack an enemy in a clearing; the attacker has a small edge). You <b>rule</b> a clearing when you have the most pieces there.
   At the end of your turn you score <b>1 point per clearing you rule</b>. First to <b>25</b> wins.</p>
+  <p>✨ <b>Every faction plays differently:</b> each has a trait that always applies and its <b>own special action</b>, which costs 1 action like the others. See the cards below.</p>
   <p>🎯 <b>Quests:</b> everyone has 2 public goals. Complete one at the end of your turn for bonus points, then draw a new one.<br>
   💎 <b>Relics:</b> rule a relic clearing at the end of your turn to claim it (+2).<br>
-  🍂 <b>Seasons:</b> each round a new season bends one rule: more actions, stronger attacks, extra recruits…</p>
+  🍂 <b>Seasons:</b> each round a new season bends one rule; you always see the next one coming.<br>🎲 A random player goes first, with 2 actions in round 1. Relics can be claimed from round 2.</p>
   <div class="factions" id="factionCards"></div>
 </div>
 
@@ -38,25 +40,26 @@
       <div class="row" id="acts">
         <button data-m="recruit">➕ Recruit</button><button data-m="build">🏕️ Build</button>
         <button data-m="move">🐾 Move</button><button data-m="battle">⚔️ Battle</button>
+        <button data-m="special" id="specialBtn" class="special">✨ Special</button>
       </div>
-      <div class="row"><label>Move amount&nbsp; <input id="amt" type="number" min="1" value="1" style="width:74px"></label>
-        <button id="endBtn">End turn ⏭</button></div>
+      <div class="row"><button id="endBtn">End turn ⏭</button><button id="rulesBtn" title="Rules and every faction">📖 Rules</button></div>
       <div class="hint" id="hint"></div>
     </div>
     <div class="panel"><h3 style="margin:0 0 6px">📜 Chronicle</h3><div id="log"></div></div>
   </div>
 </main>
 <div id="win" hidden></div>
+<div id="help" hidden></div>
 
 
-<script src="js/data.js?v=3"></script>
-<script src="js/rules.js?v=3"></script>
-<script src="js/util.js?v=3"></script>
-<script src="js/net.js?v=3"></script>
-<script src="js/lobby.js?v=3"></script>
-<script src="js/board.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/rules.js?v=4"></script>
+<script src="js/util.js?v=4"></script>
+<script src="js/net.js?v=4"></script>
+<script src="js/lobby.js?v=4"></script>
+<script src="js/board.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module" src="js/board3d.js?v=3"></script>
+<script type="module" src="js/board3d.js?v=4"></script>
 </body>
 </html>
