@@ -29,12 +29,43 @@ The page shows a code such as `E2 · relays 0/5 · Android Chrome · IN-APP`. Wh
 `IN-APP` means the link was opened inside WhatsApp/Instagram/etc. Open it in Chrome or Safari instead.
 
 ## Rules
-3 actions per turn: **Recruit** (at your camp), **Build** (where you rule), **Move** (to an adjacent clearing), **Battle**.
-You rule a clearing when you have the most pieces there. At the end of your turn you score 1 VP per clearing you rule. The first player to 20 VP wins.
+Pick a faction in the lobby. Each turn you get **3 actions**: **Recruit** (at your camp), **Build** (where you rule), **Move** (to an adjacent clearing), **Battle**.
+You **rule** a clearing when you have the most pieces there. At the end of your turn you score 1 VP per clearing you rule. **First to 25 VP wins.**
+
+- 🎯 **Quests:** everyone has 2 public goals. Complete one at the end of your turn for bonus VP, then draw a new one.
+- 💎 **Relics:** clearings 2, 6, 7 and 11 hold relics. Rule one at the end of your turn to claim it (+2 VP).
+- 🍂 **Seasons:** every round a random season bends one rule (4 actions, stronger attacks, extra recruits…).
 
 | Faction | Power |
 |---|---|
-| Badger Hold | Recruits 2 at a time |
-| Heron Court | Moves up to 2 clearings |
-| Hedgehog Guard | Takes 1 less hit when defending |
-| Moth Swarm | +1 VP per enemy piece it removes |
+| 🦡 Badger Hold | Recruits 2 at a time |
+| 🐦 Heron Court | Moves up to 2 clearings |
+| 🦔 Hedgehog Guard | Takes 1 less hit when defending |
+| 🦋 Moth Swarm | +1 VP per enemy piece it removes |
+| 🦦 Otter Traders | First move each turn is free |
+| 🦊 Fox Raiders | +1 hit when attacking |
+| 🦉 Owl Watch | +1 VP per camp each turn |
+| 🐸 Frog Mire | Can recruit in any clearing it rules |
+
+## Rejoining
+- **Guests:** reload the page and tap **🔁 Rejoin room**. You get your old seat back. If the host drops, guests reconnect on their own.
+- **Host:** reload and tap **🔁 Resume your game**. The game is saved in your browser after every move.
+- If a player is away on their turn, the host can tap **Skip turn**.
+
+## Code layout
+Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
+
+| File | What's in it |
+|---|---|
+| `index.html` | Page markup only |
+| `css/style.css` | All styling (phone layout at the bottom) |
+| `js/data.js` | **Game content**: factions, map, quests, seasons. Add new content here |
+| `js/rules.js` | Pure game rules plus self-tests (no page or network code) |
+| `js/util.js` | Shared page state and helpers |
+| `js/net.js` | Connection layer (Trystero), retries, error codes |
+| `js/lobby.js` | Host/join, faction picker, rejoin/resume |
+| `js/board.js` | Drawing the map and side panels |
+| `js/main.js` | Button wiring and startup |
+
+**Add a faction:** add one line to `FACTIONS` in `js/data.js`, then handle its `power` in `js/rules.js`.
+**Add a quest or season:** add one line to `QUESTS` or `SEASONS` in `js/data.js` (seasons also need their effect in `rules.js`).
