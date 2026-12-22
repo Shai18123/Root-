@@ -80,3 +80,6 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 
 ## Also here: Snakes and Ladders
 `snakes/` is a separate small game for 2–4 friends, live at https://shai18123.github.io/Root-/snakes/. Rules are in `snakes/game.js`, everything else in `snakes/index.html`. Check the rules with `node tools/snakes-test.mjs`.
+
+## Also here: Poker
+`poker/` is Texas Hold'em with play chips for 2–6 friends, live at https://shai18123.github.io/Root-/poker/. Rules are in `poker/game.js`, everything else in `poker/index.html`. Check the rules with `node tools/poker-test.mjs`. Each player is sent only their own cards, but the host's browser deals, so it holds everyone's.

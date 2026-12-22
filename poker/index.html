@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פוקר</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root { --room:#1b1720; --felt:#7d1f33; --rail:#4a2b1c; --cream:#fbf1dd; --ink:#221a20; --gold:#f2b632; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100dvh; background:var(--room); color:var(--cream); font:400 17px/1.4 Rubik,Arial,sans-serif; }
+h1,h2 { font-family:"Secular One",Rubik,sans-serif; font-weight:400; margin:0; line-height:1.1; }
+button { font:600 18px Rubik,Arial,sans-serif; color:var(--ink); background:var(--gold); border:0; border-radius:10px; padding:12px 16px; cursor:pointer; }
+button:hover { background:#ffca52; }
+button.alt { background:#3a3142; color:var(--cream); }
+button.alt:hover { background:#4b4054; }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:3px solid #7cc4ff; outline-offset:2px; }
+input:not([type=range]) { font:400 18px Rubik,Arial,sans-serif; color:var(--ink); background:#fff; border:0; border-radius:10px; padding:12px; width:100%; }
+.panel { background:#2a2331; border-radius:16px; padding:26px; width:min(430px,calc(100vw - 24px)); display:grid; gap:16px; }
+.panel p { margin:0; }
+.row { display:flex; gap:10px; } .row > * { flex:1; min-width:0; }
+.stack { display:grid; gap:12px; }
+.net { font-size:14px; color:#b7a9bd; }
+.warn { background:#6d2323; border-radius:10px; padding:10px 12px; }
+#home { min-height:100dvh; display:grid; place-items:center; padding:12px 0; }
+#home h1 { font-size:46px; }
+#link { direction:ltr; font-size:15px; }
+.pl { display:flex; justify-content:space-between; background:#3a3142; border-radius:10px; padding:9px 12px; }
+.off { opacity:.5; }
+
+#game { height:100dvh; display:flex; flex-direction:column; align-items:center; overflow:hidden; }
+#bar { width:100%; max-width:1000px; display:flex; align-items:center; justify-content:space-between; padding:8px 12px; font-size:15px; color:#cdbfd3; }
+#bar button { white-space:nowrap; font-size:15px; padding:6px 12px; }
+#table { position:relative; flex:1; min-height:0; width:min(100%,1000px); }
+#felt { position:absolute; inset:46px 26px 62px; border-radius:999px; background:radial-gradient(ellipse at center,#96293f,var(--felt) 70%); border:12px solid var(--rail); box-shadow:inset 0 0 0 3px #0004,0 10px 30px #0008; }
+#middle { position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); display:grid; justify-items:center; gap:8px; }
+#pot { font-weight:800; font-size:20px; min-height:28px; }
+#boardCards { display:flex; gap:5px; direction:ltr; --w:46px; min-height:calc(var(--w)*1.4); }
+
+.c { width:var(--w); height:calc(var(--w)*1.4); border-radius:calc(var(--w)*.13); background:#fffdf8; color:#1c1a20; display:flex; flex-direction:column; align-items:center; justify-content:center; font:800 calc(var(--w)*.5)/1 Rubik,Arial,sans-serif; box-shadow:0 2px 5px #0007; animation:deal .35s ease-out backwards; transition:transform .25s,opacity .25s; }
+.c small { font-size:calc(var(--w)*.56); line-height:1; font-weight:400; }
+.c.red { color:#cf1f2e; }
+.c.back { background:repeating-linear-gradient(45deg,#27477e 0 5px,#335a9c 5px 10px); border:3px solid #fffdf8; }
+.c.slot { background:none; box-shadow:inset 0 0 0 2px #ffffff26; animation:none; }
+.c.win { transform:translateY(-7px); box-shadow:0 0 0 3px var(--gold); }
+.c.dim { opacity:.45; }
+@keyframes deal { from { opacity:0; transform:translateY(-34px) rotate(-9deg); } }
+
+.seat { position:absolute; transform:translate(-50%,-50%); display:grid; justify-items:center; --w:34px; transition:opacity .3s; }
+.seat.me { --w:62px; top:auto !important; bottom:4px; transform:translateX(-50%); }
+.hand { display:flex; gap:3px; direction:ltr; height:calc(var(--w)*1.4); margin-bottom:-8px; }
+.plate { position:relative; width:102px; background:#2a2331; border:2px solid #57495f; border-radius:12px; padding:4px 6px; text-align:center; font-size:14px; line-height:1.25; }
+.me .plate { width:150px; font-size:16px; }
+.plate b { display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.plate span { color:var(--gold); font-weight:800; }
+.now .plate { border-color:var(--gold); box-shadow:0 0 0 3px #f2b63266; }
+.won .plate { background:var(--gold); color:var(--ink); border-color:#fff; } .won .plate span { color:var(--ink); }
+.seat.out, .seat.folded .hand { opacity:.4; }
+.dealer { position:absolute; top:-10px; right:-10px; width:23px; height:23px; border-radius:50%; background:#fff; color:var(--ink); font:800 13px Rubik,Arial,sans-serif; display:grid; place-items:center; }
+.tag { position:absolute; top:calc(100% + 3px); white-space:nowrap; background:#120e15d9; border-radius:99px; padding:1px 9px; font-size:14px; font-weight:600; }
+.me .tag { top:auto; bottom:calc(100% + 5px); }
+
+#dock { width:min(100%,620px); padding:6px 12px 12px; display:grid; gap:9px; min-height:178px; align-content:end; }
+#status { text-align:center; font-weight:600; font-size:18px; min-height:26px; }
+#mine { text-align:center; font-size:15px; color:#cdbfd3; min-height:21px; }
+#raiseBox { display:flex; align-items:center; gap:7px; }
+#raiseBox button { font-size:14px; padding:9px 10px; white-space:nowrap; }
+#slider { flex:1; min-width:60px; accent-color:var(--gold); height:34px; }
+#fold { background:#9c2b2b; color:#fff; } #fold:hover { background:#b63838; }
+#call { background:#2f7d4f; color:#fff; } #call:hover { background:#389560; }
+#acts button { padding:14px 6px; }
+dialog { border:0; border-radius:16px; background:#2a2331; color:var(--cream); padding:22px; width:min(430px,calc(100vw - 24px)); }
+dialog::backdrop { background:#000a; }
+dialog ol { padding-inline-start:24px; margin:14px 0; } dialog li { margin:5px 0; } dialog li span { color:#cdbfd3; }
+dialog p { margin:10px 0; }
+@media (min-width:760px) {
+  #boardCards { --w:66px; gap:8px; } .seat { --w:46px; } .seat.me { --w:78px; } .plate { width:134px; font-size:16px; } .me .plate { width:180px; } #pot { font-size:24px; }
+  #felt { inset:58px 70px 74px; }
+}
+@media (max-height:640px) { .seat.me { --w:46px; } #dock { min-height:150px; gap:5px; } #boardCards { --w:42px; } }
+@media (prefers-reduced-motion:reduce) { .c { animation:none; transition:none; } }
+</style>
+</head>
+<body>
+<div id="home"><div class="panel">
+  <h1>פוקר</h1>
+  <div id="start" class="stack">
+    <p>טקסס הולדם לחברים, 2 עד 6 שחקנים, בצ׳יפים של משחק.</p>
+    <label>איך קוראים לך?<input id="name" maxlength="12" autocomplete="nickname"></label>
+    <button id="hostBtn">שולחן חדש</button>
+    <div class="row" id="codeRow"><input id="code" maxlength="5" placeholder="קוד שולחן" aria-label="קוד שולחן" autocapitalize="characters"><button id="joinBtn" class="alt">הצטרפות</button></div>
+  </div>
+  <div id="wait" class="stack" hidden>
+    <div id="invite" class="stack"><p>שלחו את הלינק לחברים:</p><input id="link" readonly aria-label="לינק להזמנה"><button id="shareBtn">שליחת הלינק</button></div>
+    <p id="waitText" role="status"></p>
+    <div id="waitPlayers" class="stack" style="gap:7px"></div>
+    <button id="startBtn">מחלקים קלפים</button>
+  </div>
+  <p id="homeWarn" class="warn" role="alert" hidden></p>
+  <p id="homeNet" class="net"></p>
+</div></div>
+
+<main id="game" hidden>
+  <div id="bar"><span id="info"></span><button id="helpBtn" class="alt">סדר הידיים</button></div>
+  <div id="table"><div id="felt"></div><div id="middle"><div id="pot"></div><div id="boardCards"></div></div><div id="seats"></div></div>
+  <div id="dock">
+    <div id="status" role="status"></div><div id="mine"></div>
+    <div id="raiseBox"><input id="slider" type="range" aria-label="גובה ההימור"><button class="alt" data-r="half">½ קופה</button><button class="alt" data-r="pot">קופה</button><button class="alt" data-r="all">הכול</button></div>
+    <div class="row" id="acts"><button id="fold">פרישה</button><button id="call"></button><button id="raise"></button></div>
+    <button id="againBtn" hidden>משחק חדש</button>
+  </div>
+</main>
+<dialog id="help"><h2>מהחזקה לחלשה</h2><ol id="ranks"></ol>
+  <p>כל אחד מקבל 2 קלפים סגורים, ובאמצע נפתחים 5 קלפים משותפים. היד היא חמשת הקלפים הטובים מתוך ה-7.</p>
+  <p>מי שנשאר בלי צ׳יפים יוצא. ההימורים ההתחלתיים עולים כל 8 ידיים.</p><button id="closeHelp">סגירה</button></dialog>
+
+<script type="module">
+import { best, newGame, newPlayer, act, options, advance, view, MAX } from './game.js?v=1';
+const $ = id => document.getElementById(id);
+
+/* ---------- connection: three public relays at once. Each guest has a private channel, so nobody is sent another player's cards ---------- */
+const NET_VERSION = 1, APP = 'shai18123/poker-q82xk1';
+const BROKERS = [
+  { url:'wss://public.cloud.shiftr.io', username:'public', password:'public' }, // port 443, passes strict networks
+  { url:'wss://broker.emqx.io:8084/mqtt' },
+  { url:'wss://broker.hivemq.com:8884/mqtt' },
+];
+const store = { get: k => { try { return JSON.parse(localStorage.getItem('poker-' + k)); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem('poker-' + k, JSON.stringify(v)); } catch {} } };
+const token = store.get('token') || crypto.randomUUID(); store.set('token', token);
+let clients = [], base = '', isHost = false, room = '', heard = 0, began = 0;
+let S = null, tokens = [], seen = [], due = 0; // host only: full state, secret token per seat, when each last spoke, when to deal on
+let V = null, online = [], waiting = 0; // what this player sees
+
+const send = (to, body) => { const pkt = JSON.stringify({ id: Math.random().toString(36).slice(2), v: NET_VERSION, ...body });
+  clients.forEach(c => c.connected && c.publish(`${base}/${to}`, pkt)); };
+const awake = () => navigator.wakeLock?.request('screen').catch(() => {}); // a locked phone drops out of the game
+async function connect(code, onMsg) {
+  room = code; base = `${APP}/${code}`; began = Date.now(); history.replaceState(null, '', '?room=' + code);
+  awake(); document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
+  let mqtt; try { mqtt = (await import('https://esm.run/mqtt@5.10.4')).default; }
+  catch { return warn('קוד החיבור לא נטען (E1). כבו חוסם פרסומות ורעננו את הדף.'); }
+  const got = new Set();
+  clients = BROKERS.map(({ url, ...o }) => mqtt.connect(url, { keepalive:20, reconnectPeriod:3000, connectTimeout:8000, clean:true, ...o }));
+  clients.forEach(c => {
+    c.on('error', () => {});
+    c.on('connect', () => c.subscribe(`${base}/${isHost ? 'host' : 'to/' + token}`, beat));
+    c.on('message', (_, buf) => {
+      let m; try { m = JSON.parse(buf); } catch { return; }
+      if (!m || got.has(m.id)) return; got.add(m.id);
+      if (m.v !== NET_VERSION) { if (isHost && okToken(m.token)) send('to/' + m.token, {}); return warn('יש לכם גרסאות שונות של המשחק. כולם: רעננו את הדף.'); }
+      onMsg(m);
+    });
+  });
+  setInterval(() => { if (isHost) drive(); beat(); refresh(); }, 4000);
+}
+// The host repeats the state and guests repeat "I'm here", so a lost message or dropped line heals itself.
+function beat() {
+  if (!isHost) return send('host', { t:'join', name:myName(), token });
+  online = S.players.map((_, i) => i === 0 || Date.now() - (seen[i] || 0) < 15000);
+  tokens.forEach((t, i) => i && send('to/' + t, { t:'state', s:view(S, i), online }));
+}
+const okToken = t => typeof t === 'string' && /^[\w-]{8,64}$/.test(t); // it becomes part of a channel name
+
+/* ---------- host ---------- */
+function changed() {
+  S.seq++; store.set('host', { room, S, tokens });
+  if (S.wait === 'runout' || S.wait === 'result') { const ms = S.wait === 'runout' ? 1800 : S.reveal ? 8000 : 4000; due = Date.now() + ms; setTimeout(drive, ms + 30); } else due = 0;
+  beat(); receive(view(S, 0));
+}
+function drive() {
+  if (S.phase !== 'play') return;
+  if (due) { if (Date.now() >= due) { advance(S); changed(); } return; }
+  // Someone gone for 45 seconds checks or folds, so the table isn't stuck.
+  if (S.turn > 0 && Date.now() - (seen[S.turn] || 0) > 45000 && clients.some(c => c.connected)) { act(S, S.turn, options(S, S.turn).call ? 'fold' : 'call'); changed(); }
+}
+function onHostMsg(m) {
+  if (!okToken(m.token)) return;
+  let seat = tokens.indexOf(m.token);
+  if (m.t === 'join' && seat < 1) {
+    const name = String(m.name || '').slice(0, 12) || 'אורח';
+    // The same friend from another browser gets their old seat back.
+    seat = S.players.findIndex((p, i) => i > 0 && p.name === name && Date.now() - (seen[i] || 0) > 15000);
+    if (seat < 1) { if (S.players.length >= MAX) return send('to/' + m.token, { t:'full' }); seat = S.players.push(newPlayer(name)) - 1; }
+    tokens[seat] = m.token; seen[seat] = Date.now(); return changed();
+  }
+  if (seat < 1) return;
+  seen[seat] = Date.now();
+  if (m.t === 'act') play(seat, m);
+}
+function play(seat, m) {
+  if (m.seq !== S.seq) return; // a repeat of an old tap
+  if (m.a === 'again' ? S.wait === 'over' && (newGame(S), true) : act(S, seat, m.a, m.to)) changed();
+}
+
+/* ---------- guest ---------- */
+function onGuestMsg(m) {
+  if (m.t === 'full') return warn('השולחן מלא.');
+  if (m.t !== 'state' || !Array.isArray(m.s?.players) || (V && m.s.seq < V.seq)) return;
+  heard = Date.now(); online = m.online || []; $('homeWarn').hidden = true; receive(m.s);
+}
+function tap(a, to) { waiting = Date.now() + 4000; const m = { t:'act', a, to, seq:V.seq, token }; isHost ? play(0, m) : send('host', m); refresh(); }
+function receive(v) { if (!V || v.seq !== V.seq) { waiting = 0; raiseTo = 0; } V = v; refresh(); }
+
+/* ---------- drawing ---------- */
+const CAT = ['קלף גבוה', 'זוג', 'שני זוגות', 'שלישייה', 'סטרייט', 'פלאש', 'פול האוס', 'רביעייה', 'סטרייט פלאש'];
+const DESC = ['', 'שני קלפים זהים', '', 'שלושה קלפים זהים', 'חמישה קלפים ברצף', 'חמישה קלפים מאותה צורה', 'שלישייה וזוג', 'ארבעה קלפים זהים', 'רצף מאותה צורה'];
+$('ranks').innerHTML = CAT.map((n, i) => `<li>${n}${DESC[i] ? ` <span>(${DESC[i]})</span>` : ''}</li>`).reverse().join('');
+const DID = { fold:'פרישה', check:'צ׳ק', call:'השוואה', bet:'הימור', raise:'העלאה', allin:'אול-אין', sb:'בליינד קטן', bb:'בליינד גדול' };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+// Only cards that changed are replaced, so only new cards animate.
+function setCards(box, list, lit) {
+  while (box.children.length > list.length) box.lastChild.remove();
+  list.forEach((c, i) => {
+    let e = box.children[i];
+    if (!e || e.dataset.c !== String(c)) {
+      const n = el('div', c === 'slot' || c === 'back' ? 'c ' + c : 'c' + ([1, 2].includes(c / 13 | 0) ? ' red' : ''));
+      if (typeof c === 'number') n.append(['2','3','4','5','6','7','8','9','10','J','Q','K','A'][c % 13], el('small', '', ['♠', '♥', '♦', '♣'][c / 13 | 0] + '\uFE0E'));
+      n.dataset.c = c; n.style.animationDelay = i * 90 + 'ms'; e ? e.replaceWith(n) : box.append(n); e = n;
+    }
+    e.classList.toggle('win', !!lit && lit.has(c)); e.classList.toggle('dim', !!lit && !lit.has(c) && typeof c === 'number');
+  });
+}
+// Seat angles for each table size, starting with me at the bottom and going clockwise. They keep clear of the cards in the middle.
+const ANG = { 1:[90], 2:[90,270], 3:[90,218,322], 4:[90,205,270,335], 5:[90,152,232,308,28], 6:[90,150,212,270,328,30] };
+function drawSeats(v, n) {
+  const box = $('seats');
+  if (box.children.length !== n) { box.replaceChildren(...v.players.map(() => { const s = el('div', 'seat'); s.append(el('div', 'hand'), el('div', 'plate'), el('div', 'tag')); return s; })); }
+  const winners = new Map((v.result || []).map(w => [w.seat, w])), lit = v.result && v.reveal ? new Set(v.result.flatMap(w => w.cards)) : null;
+  v.players.forEach((p, i) => {
+    const s = box.children[i], a = ANG[n][(i - v.you + n) % n] * Math.PI / 180, w = winners.get(i);
+    s.style.left = 50 + 37 * Math.cos(a) + '%'; s.style.top = 47 + 35 * Math.sin(a) + '%';
+    s.className = ['seat', i === v.you && 'me', i === v.turn && 'now', w && 'won', p.folded && 'folded', !p.dealt && 'out', online[i] === false && 'off'].filter(Boolean).join(' ');
+    setCards(s.children[0], !p.dealt || (p.folded && i !== v.you) ? [] : p.hand || ['back', 'back'], p.hand && !p.folded ? lit : null);
+    const plate = s.children[1]; plate.replaceChildren(el('b', '', p.name), el('span', '', p.chips));
+    if (i === v.dealer) plate.append(el('i', 'dealer', 'D'));
+    const text = w ? `\u200E+${w.amount}` : online[i] === false ? 'לא מחובר' : !p.dealt ? (p.chips ? 'ביד הבאה' : 'בחוץ') : [DID[p.did], p.bet || ''].filter(Boolean).join(' ');
+    s.children[2].textContent = text; s.children[2].hidden = !text;
+  });
+  setCards($('boardCards'), [0, 1, 2, 3, 4].map(i => v.board[i] ?? 'slot'), lit);
+}
+const myName = () => $('name').value.trim() || (isHost ? 'מארח' : 'אורח');
+let problem = '', raiseTo = 0;
+const warn = t => { $('homeWarn').textContent = problem = t; $('homeWarn').hidden = false; refresh(); };
+const potOf = v => v.result ? v.result.reduce((s, w) => s + w.amount, 0) : v.players.reduce((s, p) => s + p.total, 0);
+
+function refresh() {
+  const up = clients.filter(c => c.connected).length, lost = !isHost && heard && Date.now() - heard > 15000, v = V, playing = v?.phase === 'play';
+  if (up) { if (problem.includes('E2')) { problem = ''; $('homeWarn').hidden = true; } }
+  else if (clients.length && Date.now() - began > 12000 && !problem) return warn('אין חיבור לשרתים (E2). כבו חוסם פרסומות או VPN, או עברו בין Wi-Fi לסלולר.');
+  if (room) $('homeNet').textContent = `שולחן ${room} · שרתים ${up}/${BROKERS.length}`;
+  $('home').hidden = playing; $('game').hidden = !playing;
+  if (!playing) {
+    $('invite').hidden = $('startBtn').hidden = !isHost;
+    if (!v) { $('waitText').textContent = Date.now() - began > 20000 ? 'המארח עדיין לא עונה (E3). ודאו שהמשחק פתוח אצלו. ממשיכים לחפש…' : 'מתחבר לשולחן…'; return; }
+    const here = v.players.filter((_, i) => online[i] !== false).length;
+    $('startBtn').disabled = here < 2;
+    $('waitText').textContent = isHost ? (here < 2 ? 'מחכים לחברים…' : `${here} שחקנים בשולחן. אפשר להתחיל, או לחכות לעוד.`) : lost ? 'המארח התנתק. מחכים שיחזור…' : 'מחוברים! מחכים שהמארח יתחיל…';
+    $('waitPlayers').replaceChildren(...v.players.map((p, i) => { const r = el('div', online[i] === false ? 'pl off' : 'pl'); r.append(el('b', '', p.name + (i === v.you ? ' (אני)' : '')), el('span', '', online[i] === false ? 'לא מחובר' : 'מוכן')); return r; }));
+    return;
+  }
+  drawSeats(v, v.players.length);
+  const me = v.players[v.you], pot = potOf(v), o = lost ? null : options(v, v.you), over = v.wait === 'over', busy = Date.now() < waiting;
+  $('info').textContent = `יד ${v.handNo} · בליינדים ${v.sb}/${v.sb * 2} · שולחן ${room}`;
+  $('pot').textContent = pot ? `קופה ${pot}` : '';
+  const line = lost ? 'המארח התנתק. מחכים שיחזור…' : problem || (over ? (v.winner === v.you ? 'ניצחת בכל הצ׳יפים! 🏆' : `כל הצ׳יפים אצל ${v.players[v.winner].name}. 🏆`)
+    : v.result ? v.result.map(w => `${w.seat === v.you ? 'לקחת' : v.players[w.seat].name + ':'} ${w.amount}${w.cat >= 0 ? ` עם ${CAT[w.cat]}` : ''}`).join(' · ')
+    : v.wait === 'runout' ? 'אול-אין! פותחים את שאר הקלפים…' : o ? 'תורך!' : `התור של ${v.players[v.turn]?.name}`);
+  if ($('status').textContent !== line) $('status').textContent = line;
+  document.title = o ? 'תורך! · פוקר' : 'פוקר';
+  $('mine').textContent = me.hand && !me.folded && v.board.length >= 3 ? `היד שלך: ${CAT[best([...me.hand, ...v.board]).cat]}` : '';
+  $('acts').hidden = !o; $('raiseBox').hidden = !o?.raise || o.min >= o.max; $('againBtn').hidden = !over;
+  if (!o) return;
+  $('fold').disabled = $('call').disabled = $('raise').disabled = busy; $('raise').hidden = !o.raise;
+  $('call').textContent = !o.call ? 'צ׳ק' : o.call === me.chips ? `אול-אין ${o.call}` : `השוואה ${o.call}`;
+  raiseTo = Math.min(o.max, Math.max(o.min, raiseTo));
+  const sl = $('slider'); sl.min = 0; sl.max = 1000; if (document.activeElement !== sl || raiseTo === o.min) sl.value = o.max > o.min ? Math.sqrt((raiseTo - o.min) / (o.max - o.min)) * 1000 : 0;
+  $('raise').textContent = raiseTo === o.max ? `אול-אין ${o.max}` : `${v.cur ? 'העלאה ל-' : 'הימור '}${raiseTo}`;
+}
+$('slider').oninput = e => { const o = options(V, V.you); if (!o) return; // squared, so small bets are easy to hit
+  const x = o.min + (o.max - o.min) * (e.target.value / 1000) ** 2; raiseTo = +e.target.value === 1000 ? o.max : Math.round(x / 10) * 10; refresh(); };
+$('raiseBox').onclick = e => { const r = e.target.dataset.r, o = r && options(V, V.you); if (!o) return;
+  const full = potOf(V) + o.call; raiseTo = r === 'all' ? o.max : V.cur + Math.round(full * (r === 'half' ? .5 : 1) / 10) * 10; refresh(); };
+$('fold').onclick = () => tap('fold'); $('call').onclick = () => tap('call'); $('raise').onclick = () => tap('raise', raiseTo); $('againBtn').onclick = () => tap('again');
+$('helpBtn').onclick = () => $('help').showModal(); $('closeHelp').onclick = () => $('help').close();
+
+/* ---------- opening a table ---------- */
+const waitScreen = () => { store.set('name', $('name').value.trim()); $('start').hidden = true; $('wait').hidden = false; $('homeWarn').hidden = true; problem = ''; };
+function host(saved) {
+  isHost = true; waitScreen();
+  if (saved) { ({ S, tokens } = saved); seen = tokens.map(() => Date.now()); }
+  else { S = { seq:0, phase:'lobby', players:[newPlayer(myName())] }; tokens = [token]; }
+  connect(saved?.room || Array.from(crypto.getRandomValues(new Uint8Array(5)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join(''), onHostMsg);
+  $('link').value = location.href; changed();
+}
+function join(code) {
+  code = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!code) return warn('צריך קוד שולחן, או ללחוץ על הלינק שקיבלת.');
+  waitScreen(); store.set('joined', code); connect(code, onGuestMsg); refresh();
+}
+const invited = (new URLSearchParams(location.search).get('room') || '').toUpperCase(), saved = store.get('host');
+$('name').value = store.get('name') || '';
+$('hostBtn').onclick = () => invited ? join(invited) : host();
+$('joinBtn').onclick = () => join($('code').value);
+$('shareBtn').onclick = async () => {
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) return navigator.share({ title:'פוקר', url:$('link').value }).catch(() => {});
+  try { await navigator.clipboard.writeText($('link').value); $('shareBtn').textContent = 'הלינק הועתק'; } catch { $('link').select(); }
+};
+$('startBtn').onclick = () => { // friends who left while waiting don't get a seat
+  const keep = S.players.map((_, i) => online[i] !== false); if (keep.filter(Boolean).length < 2) return;
+  S.players = S.players.filter((_, i) => keep[i]); tokens = tokens.filter((_, i) => keep[i]); seen = keep.flatMap((k, i) => k ? [seen[i]] : []);
+  newGame(S); changed();
+};
+if (invited && saved?.room === invited) host(saved); // a reload walks straight back to the same table
+else if (invited && store.get('joined') === invited) join(invited);
+else if (invited) { $('hostBtn').textContent = 'כניסה לשולחן'; $('codeRow').hidden = true; }
+</script>
+</body>
+</html>
