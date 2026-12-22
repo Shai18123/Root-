@@ -77,3 +77,6 @@ Plain HTML/CSS/JS with no build step: edit a file, push, and it's live.
 ## Credits
 
 3D scenery (trees, rocks, plants) from the **Nature Kit by Kenney** (www.kenney.nl), CC0 public domain. 3D engine: [Three.js](https://threejs.org) (MIT).
+
+## Also here: Snakes and Ladders
+`snakes/` is a separate small game for 2–4 friends, live at https://shai18123.github.io/Root-/snakes/. Rules are in `snakes/game.js`, everything else in `snakes/index.html`. Check the rules with `node tools/snakes-test.mjs`.
